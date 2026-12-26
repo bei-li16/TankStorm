@@ -1,0 +1,93 @@
+\input{../70-architecture-design/generated/edition.tex}
+\newcommand{\TSPage}{\if@mainmatter\thepage\enspace/\enspace\pageref{LastPage}\else\thepage\fi}
+\RequirePackage[a4paper,left=24mm,right=22mm,top=23mm,bottom=23mm,headheight=16pt,footskip=12mm]{geometry}
+\RequirePackage{fontspec}
+\setmainfont{Times New Roman}
+\setsansfont{Segoe UI}
+\setmonofont{Consolas}[Scale=0.88]
+\setCJKmainfont{SimSun}[BoldFont=Microsoft YaHei,ItalicFont=KaiTi]
+\setCJKsansfont{Microsoft YaHei}
+\setCJKmonofont{Microsoft YaHei}
+\RequirePackage{amsmath,amssymb,mathtools}
+\RequirePackage[table]{xcolor}
+\definecolor{Ink}{HTML}{183630}
+\definecolor{Accent}{HTML}{8E702D}
+\definecolor{Muted}{HTML}{596764}
+\definecolor{Soft}{HTML}{EDF2EF}
+\RequirePackage{graphicx,booktabs,longtable,tabularx,array,multirow}
+\RequirePackage{enumitem}
+\setlist{itemsep=2pt,parsep=1pt,topsep=5pt,leftmargin=1.8em}
+\RequirePackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,shapes.geometric}
+\tikzset{box/.style={draw=Ink,rounded corners=2pt,fill=Soft,align=center,font=\small,inner sep=6pt},flow/.style={-{Stealth[length=2mm]},draw=Ink,thick},note/.style={font=\footnotesize,align=center,text=Muted}}
+\RequirePackage{fancyhdr,lastpage}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{Ink}坦克风云\quad /\quad \TSBook}
+\fancyhead[R]{\small\sffamily\color{Muted}v\TSVersion}
+\fancyfoot[L]{\footnotesize\color{Muted}源码基线 \TSShort\quad /\quad \TSDocDate}
+\fancyfoot[R]{\footnotesize\TSPage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[L]{\footnotesize\color{Muted}坦克风云\quad /\quad \TSBook}\fancyfoot[R]{\footnotesize\TSPage}\renewcommand{\headrulewidth}{0pt}}
+\RequirePackage{needspace}
+\RequirePackage{caption}
+\captionsetup{font=small,labelfont=bf,skip=7pt}
+\RequirePackage{xurl}
+\RequirePackage[unicode,bookmarksnumbered,colorlinks=true,linkcolor=Ink,urlcolor=Accent,citecolor=Ink]{hyperref}
+\RequirePackage{bookmark}
+\RequirePackage{listings}
+\lstset{basicstyle=\small\ttfamily,columns=fullflexible,breaklines=true,keepspaces=true,frame=single,rulecolor=\color{Muted},backgroundcolor=\color{Soft},showstringspaces=false,aboveskip=8pt,belowskip=8pt,xleftmargin=4pt,xrightmargin=4pt,framexleftmargin=4pt,framexrightmargin=4pt}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{3pt}
+\linespread{1.12}
+\setlength{\emergencystretch}{2em}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.24}
+\setcounter{tocdepth}{1}
+\setcounter{secnumdepth}{2}
+\ctexset{chapter={format=\Large\sffamily\bfseries\color{Ink},beforeskip=6pt,afterskip=18pt},section={format=\large\sffamily\bfseries\color{Ink},beforeskip=16pt,afterskip=7pt},subsection={format=\normalsize\sffamily\bfseries,beforeskip=11pt,afterskip=5pt}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\DeclareRobustCommand{\code}[1]{{\small\ttfamily\nolinkurl{#1}}}
+\newcommand{\src}[2]{\par\noindent{\footnotesize\color{Muted}源码定位\quad\code{#1}\quad\texttt{\detokenize{#2}}}\par\smallskip}
+\newcommand{\impl}[1]{\begin{quote}\small\color{Ink}\textbf{实现边界}\quad #1\end{quote}}
+\newcommand{\doccover}[3]{%
+  \begin{titlepage}
+  \thispagestyle{empty}
+  \noindent\begin{tikzpicture}[x=1mm,y=1mm]
+    \fill[Ink] (0,0) rectangle (164,62);
+    \fill[Accent] (0,0) rectangle (1.8,62);
+    \node[anchor=west,text=white,font=\sffamily\small] at (7,52) {TANKSTORM\quad / \quad ENGINEERING\quad \TSNumber};
+    \node[anchor=west,text=white,font=\sffamily\zihao{2}] at (7,36) {坦克风云};
+    \node[anchor=west,text=white,font=\sffamily\bfseries\zihao{0}] at (6,17) {#1};
+    \begin{scope}[shift={(131,30)}]
+      \draw[Soft,opacity=.16,step=6mm] (-24,-24) grid (24,24);
+      \draw[Soft,opacity=.5] (0,0) circle (21.5mm);
+      \draw[Soft,opacity=.78] (-26,0)--(-18,0) (18,0)--(26,0) (0,26)--(0,18) (0,-26)--(0,-18);
+      \foreach \x in {-11,0,11} \foreach \y in {-5.5,5.5}
+        \draw[Soft,line width=.65pt] (\x-4,\y-3.4) rectangle (\x+4,\y+3.4);
+      \fill[orange!45!white] (0,5.5) circle (1.8mm);
+      \fill[orange!45!white] (-11,-5.5) circle (1.8mm);
+      \draw[orange!45!white,thick] (-11,-5.5)--(0,5.5);
+    \end{scope}
+  \end{tikzpicture}\par
+  \vspace{8mm}
+  {\noindent\sffamily\color{Ink}\large #2\par}
+  \vspace{4mm}
+  {\noindent\large #3\par}
+  \vfill
+  {\sffamily\color{Accent}\small\noindent 版本与依据\quad / \quad BUILD REFERENCE\par}
+  \vspace{2mm}
+  \noindent{\renewcommand{\arraystretch}{1.56}%
+  \begin{tabularx}{\linewidth}{@{}P{34mm}Y@{}}
+    \toprule
+    应用版本 & \textbf{v\TSVersion}\quad Windows x64 单机版\\
+    源码提交 & \texttt{\TSCommit}\\
+    提交日期 & \TSCommitDate\\
+    编制日期 & \TSDocDate\quad (Asia/Singapore)\\
+    运行环境 & Godot 4.6.2\quad / \quad Node.js 24\quad / \quad TypeScript\\
+    \bottomrule
+  \end{tabularx}}\par
+  \vspace{7mm}
+  \noindent{\footnotesize\color{Muted}本文记录发布标签对应的实际行为。网页原型、历史兼容路径及后续建议分别注明。}
+  \end{titlepage}}

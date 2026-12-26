@@ -1,59 +1,104 @@
 \chapter{接口与命令设计}
 \section{原生RPC外层协议}
-服务绑定\code{127.0.0.1}的随机端口，仅接受带Bearer令牌的\code{POST /rpc}与JSON。成功返回\code{ok/state/info/message}，按请求增加\code{catalog/report/settlement/text/saves/progress}等。失败返回HTTP400与\code{ok:false,error}；方法、路径、令牌或Origin不符合条件返回403。超大请求直接断开连接，不保证返回413或完整JSON错误。
+客户端创建独立握手文件路径和随机访问令牌。规则进程取得\code{session.lock}后监听\code{127.0.0.1}的随机端口，将端口和进程号写入握手文件。Godot核对此次子进程号及1至65535范围内的整数端口后发送\code{boot}。等待握手约30秒，HTTP计时从实际发送开始。
 
+原生客户端以单个\code{HTTPRequest}串行发送JSON。启用\code{use_threads}后，后台线程负责网络收发，主线程仍负责入队、合并回包和发送下一项。服务器按请求体接收完成的次序串行调用\code{NativeStore.handle}。载入后空闲且队列为空时约每秒发一次\code{tick}，收益按逻辑时间差结算。
+
+请求使用\code{POST /rpc}并携带Bearer令牌。方法、路径、授权不符或带非空\code{Origin}时返回403。JSON解析或处理异常返回400和含\code{ok:false}、\code{error}的对象。请求体超限时直接断开。正常响应含\code{ok}、\code{state}、\code{info}、\code{message}和\code{recovered}，其余数据取决于操作。
+
+\subsection{请求身份与取值时机}
+以下科研请求中的档位和令牌为示意值。实际调用使用当前档位编号和最近收到的视图令牌。
 \begin{lstlisting}
-{"op":"command","id":"unique-request-id",
+{"op":"command","id":"ed8054199020474ec516c083",
  "command":{"type":"research","tech":"attack"},
- "prestigePage":0}
-
-{"ok":true,"state":{...},"info":{...},
- "message":"..."}
+ "expectedSaveId":"base-A","viewToken":"view-A",
+ "compactEnemies":true,"prestigePage":0}
 \end{lstlisting}
-请求ID与游戏存档ID不是同一字段：命令请求的\code{id}是收据键，load请求的\code{id}才是存档ID。\code{handle(r:any)}没有统一的外层静态协议类型，具体分支与领域校验负责拒绝错误参数。
 
-\section{op操作目录}
-\begin{small}\begin{longtable}{@{}P{33mm}P{45mm}P{66mm}@{}}
-\toprule 操作 & 主要输入 & 行为与额外输出\\\midrule\endhead
-\code{boot} & 可选prestigePage & 恢复/创建活动档，返回catalog、elapsed、saves\\
-\code{tick} & 页码 & 推进并返回轻量状态；周期性刷盘\\
-\code{command} & command、幂等id & execute后提交；战斗返回原报告；休整返回progress\\
-\code{report} & 报告id & 按需完整报告与settlement，不重新发奖\\
-\code{list} & 无 & 档案摘要与可恢复标记\\
-\code{save} & 可选formation & 可在事务内保存编队，再刷新磁盘\\
-\code{new/load} & nickname/seed或档案id & 新建或切换；切换先刷新当前档\\
-\code{copy} & nickname、可选formation & 新UUID独立副本，原档保留\\
-\code{restore} & 当前活动档 & 读该档backup、推进至当前时间，再替换主文件\\
-\code{export/import} & 无或text & 导出封装；导入校验后新UUID独立安装\\
-\code{autoFormation} & balanced/power/tier & 构建编队并用formation命令提交\\
-\code{previewRest} & minutes & 生成预测，和正式rest命令分开；主基地直接休整不需调用\\
-\code{coreBudget} & 车型、数量等预算输入 & 生成只读材料/核心/时间预算\\
-\code{rootLogin/Logout/Password} & 口令或新口令 & 控制模拟管理解锁；口令不进入GameState\\
-\bottomrule\end{longtable}\end{small}
+\begin{small}\begin{longtable}{@{}P{33mm}P{34mm}P{77mm}@{}}
+\toprule 字段 & 取值时机 & 约束与用途\\\midrule\endhead
+\midrule\multicolumn{3}{r}{\footnotesize 请求字段续下页}\\\endfoot
+\bottomrule\endlastfoot
+\code{expectedSaveId} & 操作入队时 & 绑定来源档。除\code{boot/tick/list}外，带该字段的请求在任何写入或刷盘前核对当前档，失配即拒绝。旧调用方可省略。\\
+\code{id} & 创建请求时 & \code{command}使用收据键，原生端用12个随机字节的十六进制串。\code{load}使用目标档编号，\code{report}使用战报编号。\\
+\code{viewToken} & 实际发送时 & 首次为空串，随后取上一份已合并视图的令牌。排队期间可能已有其他响应更新基准。\\
+\code{compactEnemies} & 实际发送时 & 仅当值为\code{true}且操作为\code{boot}时压缩两类副本的静态守军。与增量开关独立。\\
+\code{prestigePage} & 请求时 & 声望表页码从0起，每页10级。非安全整数或超出$[0,10^8)$时按第0页处理。\\
+\end{longtable}\end{small}
+\src{native/scripts/game.gd}{request, _response, _expand_enemies}
+\src{native/rules/bridge.ts}{serve, NativeStore.handle}
+
+\section{完整视图与增量视图}
+\code{ViewChannel}只保留上一份成功生成的视图基准，包含令牌、档位编号、两组顶层字段的JSON签名及战报摘要和档案数组引用。它随规则进程结束而消失。存档的\code{revision}是状态版本，不能用于替代视图令牌。同一状态下切换声望页也可能改变\code{info}。
+
+\begin{enumerate}
+\item 未提供字符串令牌时按旧协议返回全量并清除基准。使用字符串令牌时，每次成功生成视图都返回新的随机UUID作为\code{viewToken}。
+\item \code{boot/load/new/copy/restore/import}强制返回全量。其他操作只有在令牌非空、匹配最新基准且档位相同时才尝试增量。令牌失配时当前操作仍按业务规则执行，响应改用全量。
+\item 逐一比较\code{state}和\code{info}的顶层字段。值为\code{undefined}时忽略，原有顶层键消失时整份回退为全量。沿用相同引用的战报摘要和档案数组可复用签名。
+\item 增量响应带\code{patch:true}。客户端分别用\code{merged(..., true)}覆盖两个字典的顶层字段。未出现的顶层字段沿用旧值，出现的对象或数组整项替换。操作附带的战报、结算、休整汇总和存档列表只按本次回包处理。
+\end{enumerate}
+
+例如取消最后一个订单后，增量中的\code{jobs}为空对象，客户端以此替换旧工位表。逐层合并会错误地留下旧订单。若需要删除顶层可选字段，客户端直接接收全量，无须定义特殊的删除标志。
+
+\subsection{启动目录的还原}
+主线576关与核心320关共用一次启动的\code{catalog.enemyProfiles}。编码器从每个阵位取出\code{slot}、\code{count}、\code{totalHp}，对剩余属性的JSON内容去重。传输行按属性表下标、阵位、数量、总生命排列。客户端复制相应属性字典，写回三个独立数值，再删除临时表。旧目录无临时表时直接使用。世界守军、出征快照和历史战报沿用各自的数据格式。
+\src{native/rules/projection.ts}{ViewChannel.encode, EnemyProfiles.encode}
+
+\section{操作目录}
+\begin{small}\begin{longtable}{@{}P{32mm}P{42mm}P{70mm}@{}}
+\toprule \code{op} & 主要输入 & 行为与额外输出\\\midrule\endhead
+\midrule\multicolumn{3}{r}{\footnotesize 操作目录续下页}\\\endfoot
+\bottomrule\endlastfoot
+\code{boot} & 可选目录压缩开关 & 恢复或创建活动档，返回\code{catalog}、\code{elapsed}和\code{saves}。\\
+\code{tick} & 当前视图令牌 & 推进时间，按间隔刷新脏数据。\\
+\code{command} & 领域命令和收据键 & 执行新命令或读取收据，可附战报、预设加载详情或休整汇总。\\
+\code{report} & 战报编号 & 读取完整报告及\code{settlement}，附加当前运输状态，不触发结算。\\
+\code{list} & 无 & 检查磁盘，返回存档摘要及可恢复标志。\\
+\code{save} & 可选\code{formation} & 有编队则提交保存并返回\code{formationSaved}，否则推进时间。刷盘后返回列表。\\
+\code{new}、\code{load} & 昵称和种子或目标档编号 & 先刷新原档，再新建或载入。\code{load}还返回经过时间。\\
+\code{copy} & 昵称、可选编队 & 原档保留，副本使用新UUID。可只在副本中保存编队。\\
+\code{restore} & 当前档位 & 读取操作前备份，推进后替换主档。\\
+\code{export}、\code{import} & 无或封装文本 & 导出返回\code{text}。导入校验后新建独立档。\\
+\code{autoFormation} & \code{balanced/power/tier} & 生成方案并用编队命令提交。\\
+\code{previewRest} & 分钟数 & 返回\code{restPreview}。主基地直接休整可省略预览。\\
+\code{coreBudget} & 兵种、阶级、数量和工厂 & 返回只读材料、核心和工时预算。\\
+\code{rootLogin}、\code{rootLogout}、\code{rootPassword} & 登录或修改时提供口令 & 本机模拟管理入口。登录有效20分钟，退出和改密会锁定，口令不入游戏存档。\\
+\end{longtable}\end{small}
 
 \section{领域命令矩阵}
 \begin{small}\begin{longtable}{@{}P{37mm}P{49mm}P{58mm}@{}}
 \toprule 命令 & 关键校验 & 成功状态变化\\\midrule\endhead
-\code{upgrade/facilityUpgrade} & HQ限制、120上限、重复项目、建筑工位、余额 & 预扣整单，建立建筑Job\\
+\midrule\multicolumn{3}{r}{\footnotesize 领域命令续下页}\\\endfoot
+\bottomrule\endlastfoot
+\code{rest} & 分钟数、累计时间偏移 & 增加偏移，按时序结算并汇总休整结果。\\
+\code{upgrade}\newline\code{facilityUpgrade} & HQ限制、120上限、重复项目、建筑工位、余额 & 预扣整单，建立建筑Job\\
 \code{research} & 节点存在、实验室、动态前置、工位、余额 & 原价科研费预扣，建立科研Job\\
-\code{produce/refit/repair} & 车型、模式、厂级、数量、核心/原车/待修 & 预扣费用与预约物料；逐辆交付\\
-\code{cancel/accelerate} & kind+seq存在；加速仅活动单；金币 & 退未完成快照或交付当前整单剩余\\
-\code{repairAll} & quote令牌、空闲订单位、总材料 & 按同一规则排入维修线，不立即修完\\
-\code{formation} & 六格、单格上限、同车型共享库存 & 保存计划；不扣库存\\
-\code{presetSave/Load} & 名称、5预设上限或索引 & 保存计划，或按可用量加载且保留原预设\\
-\code{presetRename/Replace/Delete} & 索引和名称合法 & 修改指定计划，不出战\\
-\code{battle/dungeon} & 目标、解锁、正式模式前置、可用兵 & 模拟并记录；正式模式结算损失与奖励\\
-\code{scout} & 目标、晶体费 & 保存当时守军/矿储/钱包情报\\
+\code{produce/refit}\newline\code{repair} & 厂级、车型、库存和数量。制造与改装每单最多500辆，维修最多10000辆 & 预扣费用和预约物料，逐辆交付\\
+\code{cancel/accelerate} & 按类型和序号定位订单，省略序号时选默认活动单。加速须已开工且金币足够 & 取消按快照退回未交付部分，加速完成该单余量\\
+\code{repairAll} & 报价令牌、队列空位和总材料 & 按车型排入维修线，沿用正常交付规则\\
+\code{formation} & 六格、单格上限、同车型共享库存 & 保存计划，不扣库存\\
+\code{presetSave}\newline\code{presetLoad} & 名称、5预设上限或索引 & 保存计划，或按可用量加载且保留原预设\\
+\code{presetRename}\newline\code{presetReplace}\newline\code{presetDelete} & 索引和名称合法 & 修改指定计划，不出战\\
+\code{battle/dungeon} & 目标、解锁、正式模式前置、可用兵 & 模拟并记录，正式模式结算损失与奖励\\
+\code{scout} & 目标和侦察所需水晶 & 保存当时的守军、矿储和钱包情报\\
 \code{march/recall} & 任务与地点匹配、远征位、可用兵 & 预约车辆出发，或按当前阶段返程\\
-\code{leadership/buyBooks} & 声望资格、批量档、最大预算或购书范围 & 逐次扣费到成功即停；保存全部roll\\
-\code{skill/initiativeSkill/extraFireSkill} & 至少1技能点 & 对应技能+1，扣1点\\
-\code{daily/vipDaily/claim} & 日期、VIP或任务计数、未领取 & 发奖励并写领取标志\\
-\code{vipRecharge/rename} & 模拟金额上限或昵称 & 更新金币/VIP累计或昵称\\
-\bottomrule\end{longtable}\end{small}
+\code{leadership/buyBooks} & 声望资格、批量档、最大预算或购书范围 & 训练逐次扣费，到成功即停并保存随机数。购书扣金币并增加书数。\\
+\code{skill}\newline\code{initiativeSkill}\newline\code{extraFireSkill} & 至少1技能点 & 对应技能+1，扣1点\\
+\code{daily/vipDaily}\newline\code{claim} & 日期、VIP或任务计数、未领取 & 发奖励并写领取标志\\
+\code{vipRecharge/rename} & 充值需已解锁管理，金额或昵称合法 & 更新金币/VIP累计或昵称\\
+\end{longtable}\end{small}
 
-\section{失败与重复提交}
-新命令先比较可选revision，再在克隆状态中推进时间、校验、扣费、处理事件并检查全状态。失败不会提交这份克隆。重复ID+同内容返回原result，重复ID+异内容报冲突；签名使用JSON.stringify，不使用导出存档的canonical函数。
+\section{提交、重试与重同步}
+\subsection{收据命中与事务边界}
+\code{execute}先以当前存档的命令编号查询\code{receipts}。签名采用\code{JSON.stringify(command)}，键顺序变化也可能导致冲突。同号异内容报错，同号同内容直接返回现有状态对象和原结果字符串。宿主按对象身份跳过重复提交，保留真正的操作前备份。
 
-客户端防重复按钮与服务器收据是两层保护。断连重试若另造ID，仍可能成为一笔合法的新命令；部署流程专门保留待重试请求。等待项目加速、缺少材料、预设库存不足与返回同一战报，分别属于规则拒绝、可降额加载和幂等读取，不能统一当网络错误处理。
-\src{native/rules/bridge.ts}{handle；serve}
+只有新命令才比较可选的\code{expectedRevision}。原生桥使用当前版本这一默认值，档位保护由独立的\code{expectedSaveId}完成。引擎在候选副本上推进时间、校验、扣费并处理同刻事件，记录收据和新版本后检查状态。规则拒绝时不提交副本。省略命令编号时宿主生成UUID，事后另造编号无法命中原收据。
+
+收据保存结果字符串和版本，不存整份HTTP响应。重复出战按原编号查找仍保留的战报，已裁剪时只剩结果编号。重复加载预设时不再读取可能已删除或换位的索引。休整重试也不应依赖原有的临时统计。另存、导入等操作没有通用命令收据，断连后应先核对档案。
+
+\subsection{传输失败与跨档保护}
+\code{boot/import/load/restore/export}超时为60秒，其他请求为12秒。传输失败或响应无法解析时清空视图令牌，下一次成功请求恢复完整视图。明确的业务错误保留原视图。出战发送同步失败时释放等待标志，保留同一请求供重试。
+
+当新建、另存、载入、导入或恢复的回包丢失时，客户端清除旧队列，登记待核对操作并请求\code{list}。核对期间只允许启动、轮询和列档。取得有效视图后比较活动档编号。同档恢复也必须重置上下文。重置时清空旧操作、编队草稿和战斗状态，以可用编队重建草稿，并重置导航、清单滚动、休整、战报顺序和地图中心。明确拒绝的导入保留当前草稿。
 \src{src/core/engine.ts}{execute}
+\src{native/scripts/game.gd}{request, _response}

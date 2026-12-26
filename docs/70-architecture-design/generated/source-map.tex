@@ -1,88 +1,131 @@
 \chapter{源码定位与核对基线}
-本表按当前工作树自动提取；路径均相对工程根目录。行号用于定位，函数名比后续变动的行号更稳定。完整SHA-256与符号清单保存在同目录的\code{baseline.json}。
 \section{核对规模}
-当前版本0.40.0，28款车、27项科技、36章576关主线、20章320关核心、40篇手册。文档任务实际执行42个测试文件、905项测试，通过905项，失败0项。此结果仅代表该源码基线。
+版本 0.41.0 对应提交 \code{f1a52a2}。共28款车、27项科技、36章576关主线、20章320关核心和40篇手册。Vitest 实测44个文件、916项测试，通过916项，失败0项。独立原生探针、性能复测与手工检查另计。
 \begin{small}
-\begin{longtable}{@{}P{63mm}rP{66mm}@{}}
-\toprule 文件 & 行数 & 主要符号（起始行） \\
-\midrule\endhead
-\code{src/core/archive.ts} & 66 & \code{trimArchive}:10；\code{archiveRows}:21 \\
-\code{src/core/arsenal.ts} & 319 & \code{dungeonArmy}:153；\code{dungeonBlock}:163；\code{repairAllQuote}:173；\code{enableArsenal}:228 \\
-\code{src/core/attributes.ts} & 133 & \code{unitAttributes}:10；\code{attributeSheet}:108 \\
-\code{src/core/battle.ts} & 358 & \code{rng32}:14；\code{army}:23；\code{alive}:64；\code{commanderStats}:70 \\
-\code{src/core/cargo.ts} & 16 & 配置或数据 \\
-\code{src/core/combat_research.ts} & 33 & \code{defenseStats}:15；\code{combatModifiers}:23 \\
-\code{src/core/commander.ts} & 111 & \code{leadershipCapacity}:7；\code{enableCommander}:13；\code{prestigeRequired}:23；\code{prestigeOverview}:47 \\
-\code{src/core/content.ts} & 332 & \code{upgradeCost}:65；\code{researchCost}:75；\code{legacyStageFormation}:116；\code{legacyStageReward}:128 \\
-\code{src/core/dispatch.ts} & 116 & \code{expeditionStatus}:8；\code{dispatchOverview}:34 \\
-\code{src/core/engine.ts} & 1,533 & \code{fail}:126；\code{commanderRank}:131；\code{commanderLevel}:134；\code{leadershipCap}:137 \\
-\code{src/core/format.ts} & 19 & \code{compactAmount}:3 \\
-\code{src/core/growth.ts} & 60 & \code{milestoneCurve}:11 \\
-\code{src/core/industry.ts} & 35 & \code{enableIndustry}:14；\code{facilityLevel}:19；\code{facilityBlock}:22；\code{jobFacility}:27 \\
-\code{src/core/library.ts} & 1,472 & \code{searchLibrary}:1454 \\
-\code{src/core/overview.ts} & 279 & \code{inventoryView}:7；\code{battleSummary}:77；\code{battleFeedback}:126；\code{transportStatus}:197 \\
-\code{src/core/planning.ts} & 213 & \code{restPreview}:9；\code{coreBudget}:29；\code{progression}:100 \\
-\code{src/core/power.ts} & 114 & \code{flatDefenseFactor}:11；\code{ability}:21；\code{unitPower}:43；\code{armyPower}:55 \\
-\code{src/core/protection.ts} & 17 & \code{protectionBps}:5；\code{protectionLedger}:11 \\
-\code{src/core/research.ts} & 165 & \code{enableResearch}:115；\code{researchRequirements}:120；\code{materialCost}:144；\code{researchEffect}:155 \\
-\code{src/core/rest.ts} & 7 & \code{validateRestMinutes}:3 \\
-\code{src/core/storage.ts} & 197 & \code{database}:9；\code{listSaves}:20；\code{loadSave}:35；\code{createSave}:55 \\
-\code{src/core/types.ts} & 319 & 配置或数据 \\
-\code{src/core/validate.ts} & 474 & \code{validateShape}:348 \\
-\code{src/core/vip.ts} & 200 & \code{vipBenefits}:30；\code{allJobs}:33；\code{queueStatus}:36；\code{queueWait}:75 \\
-\code{src/core/world.ts} & 225 & \code{referenceMineLoad}:35；\code{guardTemplate}:68；\code{legacyGuards}:83；\code{guardArmy}:93 \\
-\code{src/client/diagnostics.ts} & 49 & \code{reportReady}:3；\code{reportBattleFrames}:11；\code{probeFrames}:15 \\
-\code{src/client/game.worker.ts} & 50 & \code{handle}:14 \\
-\code{src/client/local.ts} & 41 & \code{rpc}:6 \\
-\code{src/client/protocol.ts} & 9 & 配置或数据 \\
-\code{native/rules/bridge.ts} & 915 & \code{NativeStore}:111；\code{serve}:840 \\
-\code{native/scripts/game.gd} & 9,692 & \code{_ready}:185；\code{_start_runtime}:256；\code{_setup_dialogs}:275；\code{_confirm}:370；\code{_confirm_action}:381 \\
-\code{native/scripts/construction_list.gd} & 146 & \code{_ready}:9；\code{_label}:28；\code{_button}:37；\code{_add_row}:55 \\
-\code{native/scripts/research_list.gd} & 54 & \code{_add_row}:4；\code{sync}:11 \\
-\code{native/scripts/rest_summary.gd} & 141 & \code{_ready}:10；\code{_label}:47；\code{_input}:57；\code{show_summary}:66 \\
-\code{native/scripts/quantity_format.gd} & 25 & 配置或数据 \\
-\code{native/build.mjs} & 97 & 配置或数据 \\
-\code{native/dev.mjs} & 24 & 配置或数据 \\
-\code{native/project.godot} & 29 & 配置或数据 \\
-\code{design/classic-prototype-rules.json} & 1,402 & 配置或数据 \\
-\code{package.json} & 42 & 配置或数据 \\
-\bottomrule
+\begin{longtable}{@{}P{92mm}r@{}}
+\toprule 核对类别 & 文件数 \\
+\midrule
+\endfirsthead
+\toprule 核对类别 & 文件数 \\
+\midrule
+\endhead
+\midrule\endfoot
+\bottomrule\endlastfoot
+规则与客户接口 & 29 \\
+原生宿主与画面脚本 & 9 \\
+Vitest 测试 & 44 \\
+原生测试、工具与固定用例 & 52 \\
+网页原型与资源目录 & 10 \\
+媒体清单、图集与导入参数 & 55 \\
+构建、配置、规则数据与说明 & 15 \\
+合计 & 214 \\
 \end{longtable}
 \end{small}
-\clearpage
+清单按提交中的相对路径核对，统一换行为 LF 后计算 SHA-256。\code{generated/baseline.json} 保存逐文件摘要、符号定位和各测试文件的实测项数。未纳入 Git 的原始贴图、音频和发布包需要独立验收。
+\Needspace{46mm}
+\section{规则、接口与原生实现}
+\begin{small}
+\begin{longtable}{@{}P{64mm}rP{82mm}@{}}
+\toprule 文件 & 行数 & 主要符号与起始行 \\
+\midrule
+\endfirsthead
+\toprule 文件 & 行数 & 主要符号与起始行 \\
+\midrule
+\endhead
+\midrule\endfoot
+\bottomrule\endlastfoot
+\code{native/rules/bridge.ts} & 984 & \code{NativeStore}~113、\code{serve}~910 \\
+\code{native/rules/projection.ts} & 128 & \code{ViewChannel}~27、\code{ArchiveProjection}~78 \\
+\code{native/scripts/ambient.gd} & 20 & \code{_process}~8、\code{_draw}~12 \\
+\code{native/scripts/construction_list.gd} & 162 & \code{_add_row}~64、\code{sync}~125 \\
+\code{native/scripts/game.gd} & 9,982 & \code{_ready}~203、\code{_warm_assets}~268 \\
+\code{native/scripts/quantity_format.gd} & 24 & \code{compact}~3、\code{exact}~17 \\
+\code{native/scripts/research_list.gd} & 55 & \code{_add_row}~4、\code{sync}~11 \\
+\code{native/scripts/rest_summary.gd} & 140 & \code{show_summary}~66、\code{_fit_panel}~128 \\
+\code{native/scripts/terrain.gd} & 60 & \code{_make}~9、\code{layer}~50 \\
+\code{src/client/diagnostics.ts} & 48 & \code{reportReady}~3、\code{reportBattleFrames}~11 \\
+\code{src/client/game.worker.ts} & 49 & \code{handle}~14 \\
+\code{src/client/local.ts} & 40 & \code{rpc}~6、\code{listSaves}~31 \\
+\code{src/client/protocol.ts} & 8 & 类型、常量或数据 \\
+\code{src/core/archive.ts} & 65 & \code{trimArchive}~10、\code{archiveRows}~21 \\
+\code{src/core/arsenal.ts} & 318 & \code{productionQuote}~240、\code{repairAllQuote}~173 \\
+\code{src/core/attributes.ts} & 147 & \code{unitAttributes}~13、\code{attributeSheet}~111 \\
+\code{src/core/battle.ts} & 357 & \code{army}~23、\code{simulate}~138 \\
+\code{src/core/cargo.ts} & 15 & \code{unitLoad}~11、\code{expeditionLoad}~14 \\
+\code{src/core/combat_research.ts} & 32 & \code{defenseStats}~15、\code{combatModifiers}~23 \\
+\code{src/core/commander.ts} & 110 & \code{leadershipGain}~6、\code{leadershipCapacity}~7 \\
+\code{src/core/content.ts} & 331 & \code{upgradeCost}~65、\code{researchCost}~75 \\
+\code{src/core/dispatch.ts} & 115 & \code{expeditionStatus}~8、\code{dispatchOverview}~34 \\
+\code{src/core/engine.ts} & 1,568 & \code{advance}~796、\code{execute}~806 \\
+\code{src/core/format.ts} & 18 & \code{compactAmount}~3 \\
+\code{src/core/growth.ts} & 59 & \code{milestoneCurve}~11、\code{workDuration}~53 \\
+\code{src/core/industry.ts} & 34 & \code{enableIndustry}~14、\code{facilityLevel}~19 \\
+\code{src/core/library.ts} & 1,479 & \code{resolveText}~152、\code{searchLibrary}~1462 \\
+\code{src/core/overview.ts} & 278 & \code{inventoryView}~7、\code{battleSummary}~77 \\
+\code{src/core/planning.ts} & 212 & \code{restPreview}~9、\code{coreBudget}~29 \\
+\code{src/core/power.ts} & 124 & \code{powerUnits}~65、\code{powerOverview}~104 \\
+\code{src/core/protection.ts} & 16 & \code{protectionBps}~5、\code{protectionLedger}~11 \\
+\code{src/core/research.ts} & 164 & \code{researchRequirements}~120、\code{researchEffect}~155 \\
+\code{src/core/rest.ts} & 6 & \code{validateRestMinutes}~3 \\
+\code{src/core/storage.ts} & 196 & \code{parseSave}~163、\code{updateSave}~73 \\
+\code{src/core/types.ts} & 318 & 类型、常量或数据 \\
+\code{src/core/validate.ts} & 485 & \code{validateShape}~357 \\
+\code{src/core/vip.ts} & 199 & \code{vipBenefits}~30、\code{queueView}~85 \\
+\code{src/core/world.ts} & 224 & \code{mineCapacity}~48、\code{settleWorld}~177 \\
+\end{longtable}
+\end{small}
+\Needspace{44mm}
 \section{常用问题定位}
 \begin{small}
-\begin{longtable}{@{}P{57mm}P{70mm}r@{}}
-\toprule 文件 & 符号 & 行 \\
-\midrule\endhead
-\code{src/core/arsenal.ts} & \code{productionQuote} & 240 \\
-\code{src/core/arsenal.ts} & \code{repairAllQuote} & 173 \\
-\code{src/core/arsenal.ts} & \code{dungeonArmy} & 153 \\
-\code{src/core/arsenal.ts} & \code{dungeonBlock} & 163 \\
-\code{src/core/battle.ts} & \code{army} & 23 \\
-\code{src/core/battle.ts} & \code{commanderStats} & 70 \\
-\code{src/core/battle.ts} & \code{attackSlots} & 80 \\
-\code{src/core/battle.ts} & \code{extraFireChance} & 135 \\
-\code{src/core/battle.ts} & \code{simulate} & 138 \\
-\code{src/core/engine.ts} & \code{execute} & 771 \\
-\code{src/core/engine.ts} & \code{advance} & 761 \\
-\code{src/core/engine.ts} & \code{advanceInPlace} & 711 \\
-\code{src/core/engine.ts} & \code{startJob} & 447 \\
-\code{src/core/engine.ts} & \code{finishJob} & 508 \\
-\code{src/core/engine.ts} & \code{resolveArrival} & 580 \\
-\code{src/core/engine.ts} & \code{formationAvailability} & 319 \\
-\code{src/core/engine.ts} & \code{assertState} & 1239 \\
-\code{src/core/storage.ts} & \code{canonical} & 142 \\
-\code{src/core/storage.ts} & \code{parseSave} & 163 \\
-\code{src/core/storage.ts} & \code{updateSave} & 73 \\
-\code{native/scripts/game.gd} & \code{_start_runtime} & 256 \\
-\code{native/scripts/game.gd} & \code{request} & 455 \\
-\code{native/scripts/game.gd} & \code{command} & 471 \\
-\code{native/scripts/game.gd} & \code{_response} & 474 \\
-\code{native/scripts/game.gd} & \code{_navigate} & 690 \\
-\code{native/scripts/game.gd} & \code{_battle_step} & 3118 \\
-\code{native/scripts/game.gd} & \code{_next_fire_interval} & 3175 \\
-\code{native/scripts/game.gd} & \code{_research36_seek} & 9373 \\
-\bottomrule
+\begin{longtable}{@{}P{36mm}P{48mm}P{71mm}@{}}
+\toprule 问题 & 文件 & 符号与起始行 \\
+\midrule
+\endfirsthead
+\toprule 问题 & 文件 & 符号与起始行 \\
+\midrule
+\endhead
+\midrule\endfoot
+\bottomrule\endlastfoot
+命令与时间推进 & \code{src/core/engine.ts} & \code{execute}~806、\code{advance}~796 \\
+分段结算 & \code{src/core/engine.ts} & \code{advanceInPlace}~711 \\
+开始和完成作业 & \code{src/core/engine.ts} & \code{startJob}~447、\code{finishJob}~508 \\
+行军抵达 & \code{src/core/engine.ts} & \code{resolveArrival}~580 \\
+可用编队 & \code{src/core/engine.ts} & \code{formationAvailability}~319 \\
+状态不变量 & \code{src/core/engine.ts} & \code{assertState}~1274 \\
+战报归档 & \code{src/core/engine.ts} & \code{sealReports}~771 \\
+事务副本 & \code{src/core/engine.ts} & \code{transactionCopy}~788 \\
+部队与指挥属性 & \code{src/core/battle.ts} & \code{army}~23、\code{commanderStats}~70 \\
+攻击范围 & \code{src/core/battle.ts} & \code{attackSlots}~80 \\
+连击概率 & \code{src/core/battle.ts} & \code{extraFireChance}~135 \\
+战斗模拟 & \code{src/core/battle.ts} & \code{simulate}~138 \\
+生产报价 & \code{src/core/arsenal.ts} & \code{productionQuote}~240 \\
+批量送修 & \code{src/core/arsenal.ts} & \code{repairAllQuote}~173 \\
+核心守军与门槛 & \code{src/core/arsenal.ts} & \code{dungeonArmy}~153、\code{dungeonBlock}~163 \\
+单车与总战力 & \code{src/core/power.ts} & \code{unitPower}~51、\code{powerOverview}~104 \\
+自动组队 & \code{src/core/power.ts} & \code{arrangedFormation}~77 \\
+单车属性 & \code{src/core/attributes.ts} & \code{unitAttributes}~13 \\
+编队属性 & \code{src/core/attributes.ts} & \code{attributeSheet}~111 \\
+规范化与读档 & \code{src/core/storage.ts} & \code{canonical}~142、\code{parseSave}~163 \\
+写入存档 & \code{src/core/storage.ts} & \code{updateSave}~73 \\
+结构校验 & \code{src/core/validate.ts} & \code{validateShape}~357 \\
+原子写入 & \code{native/rules/bridge.ts} & \code{NativeStore.atomic}~175 \\
+进程初始化 & \code{native/rules/bridge.ts} & \code{NativeStore.boot}~340 \\
+时间同步 & \code{native/rules/bridge.ts} & \code{NativeStore.tick}~363 \\
+视图汇总 & \code{native/rules/bridge.ts} & \code{NativeStore.view}~377 \\
+请求分派 & \code{native/rules/bridge.ts} & \code{NativeStore.handle}~660 \\
+服务入口 & \code{native/rules/bridge.ts} & \code{serve}~910 \\
+视图差量 & \code{native/rules/projection.ts} & \code{ViewChannel.encode}~36 \\
+战报投影 & \code{native/rules/projection.ts} & \code{ArchiveProjection.project}~84 \\
+敌军属性去重 & \code{native/rules/projection.ts} & \code{EnemyProfiles.encode}~116 \\
+拉起规则进程 & \code{native/scripts/game.gd} & \code{_start_runtime}~313 \\
+资源预热 & \code{native/scripts/game.gd} & \code{_warm_assets}~268 \\
+逐帧处理 & \code{native/scripts/game.gd} & \code{_process}~481 \\
+请求与命令 & \code{native/scripts/game.gd} & \code{request}~533、\code{command}~566 \\
+接收回复 & \code{native/scripts/game.gd} & \code{_response}~569 \\
+页面切换 & \code{native/scripts/game.gd} & \code{_navigate}~815 \\
+采集预估 & \code{native/scripts/game.gd} & \code{_gather_estimate}~2995 \\
+战斗播放 & \code{native/scripts/game.gd} & \code{_battle_step}~3364 \\
+开火间隔 & \code{native/scripts/game.gd} & \code{_next_fire_interval}~3423 \\
+科研测试定位 & \code{native/scripts/game.gd} & \code{_research36_seek}~9664 \\
 \end{longtable}
 \end{small}

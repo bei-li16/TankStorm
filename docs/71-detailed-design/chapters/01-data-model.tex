@@ -1,55 +1,99 @@
 \chapter{数据模型与所有权}
 \section{基础类型与计量}
-资源\code{Resource}固定为铁、油、铅、钛、水晶；\code{Currency}另外包含金币。\code{Wallet}具有全部六项，\code{Cost}允许只出现所需项目。车型ID为四兵种乘七阶的28项，阵位在\code{Formation}中用长度6数组表示，空位为null；数组下标0至5，战斗快照\code{slot}为1至6。
+\code{Resource}包含铁、油、铅、钛和水晶，\code{Currency}另含金币。余额\code{Wallet}包含全部六项，费用\code{Cost}只列需要的项目。四个兵种各七阶，共28个车型ID。\code{Formation}用六格数组表示编队，空位为\code{null}，下标0至5对应战斗快照中1至6号阵位。
 
-数值基本使用安全整数。时间单位为毫秒，速率为资源/小时，概率/部分比例用基点；不能将\code{economyBonus}返回的百分数直接与基点相加。浮点曲线只用于生成确定的整数报价或倍率；资源累计和伤害乘除中的关键部分采用BigInt。
+时间以毫秒计，产量按每小时表示，概率和部分倍率按基点表示，10000基点对应100\%。\code{economyBonus}返回百分数，参与基点运算前需换算。余额、单价、车数等使用安全整数。资源累计与伤害乘除中的关键中间量采用\code{BigInt}，存档仍存普通JSON数值。
 
-\section{GameState字段字典}
+\section{GameState 字段字典}
+原生规则进程持有完整状态。应用版本为0.41.0，存档结构版本为1，总规则标识为\code{classic-prototype-v0.1}，新战报使用\code{classic-combat-v0.39}。四个标识分别用于发布、读档、规则兼容和历史回放。
 \begin{small}\begin{longtable}{@{}P{43mm}P{44mm}P{57mm}@{}}
 \toprule 字段组 & 数据与所有权 & 约束/用途\\\midrule\endhead
+\midrule\multicolumn{3}{r}{\footnotesize 字段表续下页}\\\endfoot
+\bottomrule\endlastfoot
 \code{schema/ruleset} & 固定schema=1、总规则标识 & 导入封装检查，不等于应用版本\\
-\code{id/nickname} & 档案身份和名称 & ID仅字母数字、下划线、横线；名称1至16字符\\
-\code{revision/sequence} & 写版本、事件序号 & revision随推进/命令增长；sequence为订单、战报、通知排序和标识来源\\
-\code{now/createdAt/timeOffset} & 逻辑时间、创建时间、休整偏移 & now不倒退，偏移使未来轮询延续休整后时钟\\
+\code{id/nickname} & 档案身份和名称 & ID仅字母数字、下划线、横线，名称1至16字符\\
+\code{revision/sequence} & 写版本、事件序号 & 推进与新命令更新版本，序号用于标识订单、战报和通知\\
+\code{now/createdAt}\newline\code{timeOffset} & 逻辑时间、创建时间、休整偏移 & now不倒退，偏移使未来轮询延续休整后时钟\\
 \code{seed/worldSeed} & 运行随机种子、地图初始种子 & 重放读取事件，不重新消耗seed\\
-\code{wallet/remainders} & 资源余额与自产余数 & 余额不使用K/M格式；满仓清自产余数\\
+\code{wallet/remainders} & 资源余额与自产余数 & 余额不使用K/M格式，满仓清自产余数\\
 \code{buildings} & HQ、lab、factory、warehouse与5资源场 & 已完成等级最高120\\
-\code{industry} & 额外制造厂、改装厂、扩展版本 & factory2/refit可为0，表示未建\\
-\code{tech/researchVersion} & 27项科技及版本 & 玩家0至120；迁移补合法旧缺项\\
+\code{industry} & 额外制造厂、改装厂、扩展版本 & \code{factory2/refit}可为0，表示未建\\
+\code{tech/researchVersion} & 27项科技及版本 & 玩家0至120，迁移补合法旧缺项\\
 \code{available/damaged} & 待命、尚未预约维修的受损车 & 出发、送修与改装分别预约扣除\\
-\code{createdUnits/destroyedUnits} & 创建与永久损毁累计 & 不能与当前库存混为一项\\
-\code{formation/presets} & 当前计划、最多5个命名计划 & 不占库存；加载按阵位顺序缩减\\
-\code{jobs/jobBacklog} & 活动订单映射、等待数组 & seq关联取消/加速；老档超额已付单保留\\
+\code{createdUnits}\newline\code{destroyedUnits} & 创建与永久损毁累计 & 不能与当前库存混为一项\\
+\code{formation/presets} & 当前计划、最多5个命名计划 & 不占库存，加载按阵位顺序缩减\\
+\code{jobs/jobBacklog} & 活动订单映射、等待数组 & seq关联取消/加速，老档超额已付单保留\\
 \code{marches} & 独立远征队列 & 保存车辆、属性、工时、运力和货物快照\\
-\code{world/home/intel} & 100地点、基地坐标、侦察快照 & home初始(16,16)；未知情报不是空守军\\
+\code{world/home/intel}\newline\code{worldRules} & 100地点、基地坐标、侦察快照和地图规则版本 & home初始(16,16)，未知情报不是空守军\\
 \code{reports/expeditionLog} & 战斗事件、归队收据 & 共同受最近400条保留预算约束\\
-\code{cleared/arsenal.cleared} & 主线索引、核心ID首通集合 & 决定解锁与首通，不依赖战报是否保留\\
-\code{arsenal.cores/converted} & 8种核心、改装累计 & 核心为四系VI/VII阶，不进入Wallet\\
-\code{commander} & xp、leadership、books、prestige、skillPoints与3技能 & 经验等级、统率、声望是不同成长轴\\
-\code{leadershipHistory/lastLeadership} & 所有训练批次、最近结果 & 批次保留逐次roll，旧结果可带legacy标记\\
-\code{prestigeFloor/commandVersion} & 旧档训练资格底线与迁移版本 & 不伪造声望或给予未赚取加成\\
+\code{cleared}\newline\code{arsenal.cleared} & 主线索引、核心ID首通集合 & 决定解锁与首通，不依赖战报是否保留\\
+\code{arsenal.cores}\newline\code{arsenal.converted} & 8种核心、改装累计 & 核心为四系VI/VII阶，存放在独立库存中\\
+\code{commander} & 经验、统率、书籍、声望、技能点和三项指挥技能 & 经验等级、统率和声望分别计算\\
+\code{leadershipHistory}\newline\code{lastLeadership} & 所有训练批次、最近结果 & 批次保留逐次roll，旧结果可带legacy标记\\
+\code{prestigeFloor}\newline\code{commandVersion} & 旧档训练资格底线与迁移版本 & 不伪造声望或给予未赚取加成\\
 \code{vip} & paidGold、lastDaily、版本 & 本机模拟，等级由累计paidGold派生\\
-\code{counters/claimed/lastDaily} & 任务计数、已领奖、每日标记 & 去重由规则执行；日期按UTC+8\\
-\code{receipts/notices/honors} & 命令回执、最近60通知、荣誉 & 回执实现幂等；荣誉记录来源战报ID\\
-\bottomrule\end{longtable}\end{small}
-\src{src/core/types.ts}{GameState；Command}
+\code{counters/claimed}\newline\code{lastDaily} & 任务计数、已领奖、每日标记 & 去重由规则执行，日期按UTC+8\\
+\code{receipts/notices}\newline\code{honors} & 命令回执、最近60通知、荣誉 & 回执实现幂等，荣誉记录来源战报ID\\
+\end{longtable}\end{small}
+\src{src/core/types.ts}{GameState, Command}
 
-每个车型的守恒检查为：待命+待修+在途+维修剩余预约+改装剩余原车预约+已转换为高阶数量+永久损毁=createdUnits。createdUnits从新档初始赠车数量开始累计，包含新造及改装产生的目标车。预设和编队不在守恒式中，因为它们不预约库存。制造未完目标也不提前计入已创建量。
+\section{车辆守恒与订单预约}
+按车型分别核对创建累计与去向。每种车的创建累计包括初始赠车、已交付的新车及改装得到的目标车。下式的维修和改装预约同时统计活动单与等待单，只计未交付部分。
+\[
+\begin{aligned}
+\text{创建累计}={}&\text{待命}+\text{待修}+\text{在途幸存}+\text{维修预约}\\
+ &+\text{改装原车预约}+\text{已改为高阶}+\text{永久损毁。}
+\end{aligned}
+\]
+编队和预设只保存作战计划。新车完成交付时才计入创建量，改装还要从原车型的预约量转入已转换累计。
 
-\section{Job：可分批交付的订单}
-\begin{small}\noindent\begin{tabularx}{\linewidth}{@{}P{39mm}Y@{}}
-\toprule 字段 & 语义\\\midrule
-\code{kind/target/facility} & building、research、production、repair；目标是建筑、科技或车型。制造按factory/factory2/refit分线。\\
-\code{total/completed} & 总件数与已交付件数；建筑、科研均为1。\\
-\code{unitCost/duration} & 下单时的单件资源费与工时快照；不因后续科技升级追改。\\
-\code{startedAt/dueAt/seq} & 当前单件开始/完成时间和稳定序号；等待时的旧时间不代表实际已开工。\\
-\code{sourceUnitId/coreCost} & 改装预约原车与高阶核心；取消只退未完成份数。\\\bottomrule
+\begin{small}\noindent\begin{tabularx}{\linewidth}{@{}P{43mm}Y@{}}
+\toprule \code{Job}字段 & 语义\\\midrule
+\code{kind/target/facility} & 订单类型和目标。车辆生产按\code{factory}、\code{factory2}和\code{refit}分线。\\
+\code{total/completed} & 总件数与已交付件数，建筑和科研均按单件结算。\\
+\code{unitCost/duration} & 下单时的单件费用与工时，后续科技升级不追改报价。\\
+\code{startedAt/dueAt/seq} & 当前单件的起止时刻和稳定序号。等待单晋升时才确定实际开始时间。\\
+\code{sourceUnitId/coreCost} & 预约原车和高阶核心，取消只退未完成份额。\\\bottomrule
 \end{tabularx}\end{small}
 
-\section{March：远征状态机数据}
-\code{phase}为outbound、gathering、returning，\code{mission}为gather或raid。\code{troops}记录当前存活阵位；\code{combatArmy/commanderStats/unitLoads/gatherRate/travelMs}冻结出发时能力；\code{capacity}在战后按幸存车辆重算。\code{cargo}是携带物，不等于入库；\code{battleId/battleWon/casualties}把战斗与最终收据连接。\code{remainder}用于采集小数累计，\code{startedAt/dueAt/seq}供调度排序。
+\subsection*{任务进度与一次性领取}
+十项任务按计数器判断是否达标。开局、建设、保存编队、胜利、科研、侦察和维修各需1次，车辆生产需10辆，归队入库需100单位，主线需通关12个不同关卡。任务ID与计数器名可以不同，例如\code{gather}读取\code{cargo}，\code{campaign}读取\code{cleared}。
 
-\section{战斗与快照}
-\code{ArmyStack}保存阵位、车型、数量、单车攻击/生命、整组剩余生命、命中、闪避、暴击、抗暴、暴伤、基础/有效防御、减伤评级及攻击倍率。\code{CombatStats}单独保存指挥官先手与二次开火值，避免车辆阵亡改变指挥属性。
+生产和维修按实际交付的车辆逐辆计数，改装交付也计入生产。归队只累计五种资源的实际入库量。例如采集带回120单位，因满仓丢弃30单位，本次进度增加90。若之前为0，仍需入库10单位才能领奖。
 
-\code{BattleAction}描述一次普通或追加攻击，含大回合、小交换、来源、追加判定；\code{HitEvent}描述该动作内一发，含目标、发序、伤害、暴击、未命中、地面、剩余生命/数量。\code{BattleReport}保存初末双方、动作、事件、战损、结果、规则、种子、目标、奖励和成长。它是回放依据，不是待计算指令。
+\code{claim}按任务ID查定义，检查未领取和计数达标后，发放资源及配置的统率书，再把任务ID写入\code{claimed}。清理战报不会重置领取资格。
+\src{src/core/engine.ts}{count, execute}
+
+\section{远征与战斗快照}
+\code{March}以\code{mission}区分采集和突袭，以\code{phase}区分去程、采集和返程。出发时记录阵容、指挥属性、单位载重、采集速度和单程工时。战后按\code{troops}中幸存车辆重算\code{capacity}。\code{remainder}累计采集余数，\code{cargo}为随队货物。归队时另记实际入库\code{stored}和丢弃\code{discarded}，通过远征编号和战报编号关联出发、战斗与入库。
+
+\code{ArmyStack}保存阵位、车型、数量、单车攻击与生命、整组剩余生命、命中、闪避、暴击、抗暴、暴伤、基础和有效防御、减伤评级及攻击倍率。\code{CombatStats}单独保存指挥官先手与二次开火值，车辆阵亡不改变这两项属性。
+
+\code{BattleAction}记录普通或追加攻击的回合、来源和追加判定。\code{HitEvent}记录每发的目标、发序、伤害、暴击、未命中、地面着弹和剩余兵力。\code{BattleReport}保留初末阵容、动作、事件、战损、结果、规则、种子、目标、奖励及成长，供回放直接读取。
+
+\section{事务副本与战报共享}
+\code{advance}和\code{execute}通过\code{transactionCopy}创建候选状态。没有战报时深拷贝整个状态。有战报时深拷贝其余字段，另建战报数组。数组追加、重排和裁剪只影响候选状态。普通调用者传入的可变报告按JSON结构递归复制，保留可选字段和嵌套数组。
+
+原生宿主调用\code{sealReports}，先用\code{assertState}校验状态，再递归冻结新报告并将对象身份登记在进程内的\code{WeakSet}。只有已登记的对象才允许跨事务共享并跳过重复的逐份校验。报告总数、余额、库存和队列仍受校验。相同编号、外部浅冻结或文件中的自定义标记都不能替代登记。重新解析文件会产生新的对象身份。
+\src{src/core/engine.ts}{transactionCopy, sealReports, assertState}
+
+\clearpage
+\section{视图、档案与缓存边界}
+\code{NativeStore.view}从同一状态构造\code{state}和\code{info}。前者省略命令收据，将战报替换为去掉\code{initial}、\code{final}、\code{actions}和\code{events}的摘要。后者提供工位、战力、报价、运力、保护量及混合档案等派生数据。启动目录\code{catalog}单独传送静态配置。导出和完整回放须分别调用\code{export}与\code{report}。
+
+战报和归队记录按时刻、编号末尾序号、编号依次降序排列，共留最近400条。归队行标识为\code{return:}加远征编号。历史收据缺少实际入库值时，展示原货物并置\code{confirmed}为假。归队状态从当前行军与日志派生，原始战报保持冻结。
+
+\begin{small}\begin{longtable}{@{}P{34mm}P{42mm}P{68mm}@{}}
+\toprule 位置 & 复用内容 & 失效条件与作用范围\\\midrule\endhead
+\midrule\multicolumn{3}{r}{\footnotesize 缓存表续下页}\\\endfoot
+\bottomrule\endlastfoot
+单次视图 & 可用编队、战力表、工位、等待时间与首通集合 & 只在本次调用内共享。两种自动排布与属性表使用同一战力，世界报价使用同一可用编队。\\
+\code{ArchiveProjection} & 最近一组报告摘要与混合列表 & 报告未冻结，或数量、对象身份、顺序变化时重算。有世界战报或归队日志时还需比较运输依赖。\\
+\code{ViewChannel} & 两个视图的顶层字段签名 & 每次只保留最新基准。令牌、档位或字段集不满足增量条件时发送全量。\\
+\code{NativeStore.encode} & 一份战报数组编码 & 按冻结报告的身份和顺序匹配，最多缓存8\,MiB。与档案摘要分开管理。\\
+客户端战报页 & 进入或刷新时的编号顺序 & 按编号读最新行，跳过已裁剪记录。新记录待刷新显示，切档重建。\\
+\end{longtable}\end{small}
+
+运输依赖包括完整归队日志，各队编号、目标、阶段和货物，以及地点编号、类型、名称和坐标。若运输展示新增可变数据源，需同步更新比较条件。这样即使战报列表未变，队伍从采集转入返程时也能更新展示。
+\src{native/rules/projection.ts}{ArchiveProjection, ViewChannel}
+\src{src/core/archive.ts}{trimArchive, archiveRows}

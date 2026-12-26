@@ -6,7 +6,7 @@
 
 **Windows x64 免安装版**　[下载 v0.41.0 便携 ZIP](https://github.com/bei-li16/TankStorm/releases/download/v0.41.0/TankStorm-v0.41.0-portable.zip) · [发布说明与校验文件](https://github.com/bei-li16/TankStorm/releases/tag/v0.41.0)。完整解压后双击 `TankStorm.exe`，保留包内所有文件。无需另装 Godot 或 Node.js。GitHub 的 Source code 压缩包仅供查阅源码。
 
-**v0.41.0 性能与存档优化**　原生客户端按需刷新页面，分批预取常用地图与战斗图集。采集前可检查预计入库及溢出，归队入口直接筛选收据。大存档的常规轮询仅同步变化字段，重复命令保留原操作前备份。详见[优化与复测](docs/73-optimization/README.md)及[架构与详细设计增补](docs/73-optimization/architecture.md)。
+**v0.41.0 性能与存档优化**　原生客户端按需刷新页面，分批预取常用地图与战斗图集。采集前可检查预计入库及溢出，归队入口直接筛选收据。大存档的常规轮询仅同步变化字段，重复命令保留原操作前备份。详见[优化与复测](docs/73-optimization/README.md)及[v0.41.0 架构设计与详细设计](docs/README-design-docs.md)。
 
 v0.37—v0.40 的更新汇总见 [v0.40.0 发布说明](docs/69-v040-release.txt)。
 

@@ -1,37 +1,86 @@
 \chapter{端到端流程与验证追踪}
 \section{科研原地升级到即时完成}
-主基地打开research右栏，\code{research_list.sync}按科技ID复用行；点击直接研究发command/research。引擎在克隆上推进、验前置、扣五资源原价、入科研线，宿主commit后返回booked。活动行在原按钮槽显示剩余和金币加速；等待行保留费用快照与排队状态。点击加速只作用活动seq，完成后FIFO提升下项，列表不重建也不回顶部。
+从主基地调度打开科研清单，按科技ID定位“火控校准”，记录当前等级、报价、余额和滚动位置。点击直接研究，客户端将来源档编号绑定到请求，发送\code{command/research}。引擎在候选副本上推进到当前逻辑时间，校验实验室等级、动态前置、重复目标、余额及队列容量，按该等级报价扣费并入队。
 
-需要同时验证：双击只提交一单；缺材料不改钱包；满队列保留提示；费用与报价一致；详情返回保留位置；免费短任务同刻完成；等待项不可越位。入口测试由\code{research36.mjs}配合隔离原生\code{--research36-only}执行。
+宿主提交后，客户端先还原完整视图，再按\code{researchQuotes}中的\code{booked}更新原行。活动项显示倒计时与加速费用，等待项保留顺序和费用快照。指定活动单序号加速后，规则完成该单并提升同工位最早的等待单。符合免费完成条件的订单还可能在同一时刻完成。
 
-\section{旧预设缺车后直接挑战下一关}
-加载预设先逐格共享库存分配，不变更原preset。确认时formation和battle在同一个事务；规则按真实可用车模拟并结算。结算页下一关重新读取可用库存，直接提交下一目标。若战损后无可用编队，留在原结果页提示补兵；重复点击待响应期间不生成两场战斗。
+验证时区分三种结果。连续点击在请求完成前只能提交一单。材料不足、项目重复或队列已满时不能多扣费用。进入详情再返回、完成加速后都要保持原滚动位置。建设清单以仓库为对应样例，验证相同的交互约束。
+\src{native/tests/ux41.gd}{_ux_research}
+\src{native/tests/research36.mjs}{}
 
-预设计划不能成为库存预约；在途同车型已从available扣除；同型多格不能各取一次总库存。对应\code{tests/preset-loading.test.ts}与\code{tests/deployment.test.ts}，主要规则在\code{formationAvailability}。
+\section{旧预设缺车与直接挑战下一关}
+加载预设时按阵位次序分配可用车辆，同车型共享一份库存。在途车已从待命量扣除。库存不足时提示缺口并缩减本次可用数量，原预设保持不变。随后删除或替换原预设，再以相同编号重发加载请求，应返回原收据消息，不能按旧索引读取替代预设或修改当前计划。
+
+战前确认将六格草稿放入同一条战斗命令。客户端汇总同车型数量，规则端复验后保存编队并战斗。传输中断时，相同出战内容复用原请求编号。改变目标或编队时生成新编号。成功后从\code{info.usable}重建草稿。
+
+主线或核心正式胜利且有下一目标时，点击“下一关”直接提交下一场。命令未显式带编队时，规则端重新计算可用计划。空编队拒绝出战并保留原结果。连点仅应新增一份战报。重播已有战报时经验、首通、核心和战损均不变。
+\src{src/core/engine.ts}{formationAvailability, battleFormation, execute}
+\src{native/scripts/game.gd}{_confirm_deployment, _next_battle_target, _experience_action}
 
 \section{8小时休整跨越采集归队}
-休整把逻辑时间推进8小时，依次经历已有生产交付、到达矿点战斗、采集、返程和归队。攻矿时先写战斗报告；归队再创建独立收据，计算实际stored与discarded。progress汇总同时出现新增战报与returns，资源净变化只反映实际入库。
+\code{expeditions31.mjs}构造两组独立存档。队伍实际出发并击败守军，先推进到剩余采集时间不超过4小时，再以同一状态分别准备有空余仓容和铁矿满仓的样例。这样可以在8小时内覆盖采集结束和返程，同时保留大矿可能需要更长采集时间的真实规则。
 
-必须测试无守军安全矿、战败全损、有幸存者失败返程、矿点已占、枯竭、部分仓容和已超仓。不能把m.phase直接置returning、只结束倒计时或通过不存在march推断货物已到账。
+\begin{enumerate}
+\item 攻矿战报已存在时记录其编号、远征编号与当前余额。发送\code{rest}，分钟数为480。规则增加时间偏移，按事件边界处理生产、采集、返程和世界补给。
+\item 归队时记录随队货物、实际入库及满仓丢弃，各资源分别核对$\text{货物}=\text{入库}+\text{丢弃}$。幸存车辆返回待命库存，攻矿战报沿用原始事件。
+\item \code{progressSummary}用钱包差额表示净变化，并按远征编号识别新增归队记录。战斗已在休整前完成时，可以只新增一条归队记录。核对战报页的分类、实际入库数和运输状态，禁止把原攻矿奖励再计一次。
+\end{enumerate}
+
+另测无守军、战败全损、幸存者返航、占用、枯竭、部分仓容和已超仓。判断入库依据为实际归队收据。仅凭倒计时归零或行军列表清空无法确定入库量。
+\src{src/core/overview.ts}{progressSummary, transportStatus}
+\src{src/core/archive.ts}{archiveRows, trimArchive}
+
+\section{分段推进和跨订单守恒}
+\code{balance-v41.test.ts}在同一时刻安排采集，并向科研、两座制造厂、改装厂和维修线各提交4单。车辆每单500辆。此时共20单，5单活动、15单等待。推进1小时后取消第一厂部分交付的活动单，铁矿退款应等于快照单价乘以未交付辆数。
+
+从取消后的状态分别执行一次推进和分段推进。两条路径都到达起点后第720小时。分段路径依次经过第2、5、13、80、210、360和720小时，在第5小时导出并重新解析。排除推进次数造成的版本差异后，两个状态应逐字段相等。末态应无未完成订单，改装目标车和修复车辆各2000辆，且有一条实际入库的归队记录。
 
 \section{防御、暴击与零伤害}
-针对同一真实车型快照验证：先扣当前数量总防御；追加先减半攻击；暴伤只放大穿透量；比例减伤最后参与；一发只在末尾取整；不能破防时0而非1。攻击后目标存活数量变化，后续动作要重算总防御；火箭空位不消费命中/暴击roll。
+用同一车型的快照核对普通攻击和追加攻击。追加攻击的攻击量先减半，再扣目标组当前存活车辆的总防御。暴伤只放大穿透部分，比例减伤在其后生效。未破防允许零伤害，下一发必须按新存活数重算防御。火箭空位着弹不得消耗命中和暴击随机数。
 
-旧defense评级快照不能突然拥有巨额平减。加载旧报告跳过和重播不更新经验、首通或核心。对应\code{defense-v39.test.ts}、\code{battle-round-limit.test.ts}和原生\code{--defense39-only}。
+旧版防御评级保持旧语义。混编时基础防御按车型查看，反应装甲与纵深防护分别核对防御和减伤。改变库存、科技和指挥能力后，逐车型核对战力、属性来源和自动编队，避免派生数据沿用旧值。
+\src{tests/balance-v41.test.ts}{}
+\src{tests/defense-v39.test.ts}{}
 
-\Needspace{95mm}
+\section{丢包、切档和重启}
+\subsection{增量与全量的逐字段核对}
+在可控时钟下，从空令牌启动。每次处理回包都模拟JSON往返，按第2章的规则还原\code{state}和\code{info}，与同一时刻、同一声望页独立构造的完整视图逐字段比较。用例覆盖计时、切页、下单、取消、演习、取战报、出征、休整、丢包和各类档案操作。
+
+取消最后一单时旧工位表应清空。删除顶层字段、重启通道或漏接一次响应时，下一次请求应取得全量。另用未压缩启动目录作对照，展开属性表并删除临时字段后，逐项比较主线与核心共896关的完整目录。
+
+\subsection{客户端故障注入}
+隔离测试\code{ux41.gd}使用独立目录，先模拟另一个存活进程持锁。启动应提示冲突，原锁保持不变。本次失败产生的握手错误文件应清理。再注入截断的握手文件，推进等待时钟触发超时。解除测试锁并重试，应使用新握手路径成功进入基地。
+
+在原档草稿中部署3辆轻型坦克，发起新建，并将保存旧草稿排在后面。服务已成功新建时，测试故意把成功回包替换为超时。客户端应取消排队保存，重新列档并按当前档的可用编队重建草稿。再提交损坏的导入文本，明确拒绝时原有编辑必须保留。
+
+\subsection{持久化与独立解压}
+服务测试在写主档时注入故障，逐字段核对原主档和内存。重复提交同一改名请求，备份字节应保持不变，恢复后应回到原名。另导入战报编号相同但标题不同的独立档，关闭并重开后分别核对两档的标题和原始事件。
+
+\code{portable41.py}先核对发布文件清单、版本、压缩包摘要及解压后逐文件摘要。独立目录使用隔离存档，导入含0.31战报的样例，启动实际客户端并检查活动档。再连续完成主线前100关，在第1、50、100关分别用同一编号重试，核对状态和报告，确保没有重复结算。
+
+第二次重启应保留101份战报。重新导出后核对旧事件、指挥官、首通、待命、待修、收据和金币。正常退出还需检查会话锁和握手文件已清理。该路径同时覆盖旧档兼容、解压后独立运行及跨进程持久化。
+\src{tests/rpc-optimization.test.ts}{}
+\src{native/tests/portable41.py}{package, check, restart_game}
+
+\clearpage
 \section{验证与源码矩阵}
-\begin{small}\begin{longtable}{@{}P{32mm}P{58mm}P{54mm}@{}}
-\toprule 能力 & 主要实现 & 验证材料\\\midrule\endhead
-事务与时间 & engine、storage、bridge & engine.test；时间分段与重复命令\\
-工位与取消 & engine、vip、industry & workstations-v26；operations-v34\\
-材料与科研 & content、research、arsenal & research-economy；materials-v27\\
-基础防御 & battle、combat\_research & defense-v39；classic-combat\\
-统率与技能 & commander、engine & combat-growth-v37；operations-v34\\
-副本与情报 & content、arsenal、bridge & campaign-intel-v38；chapters-research-v35\\
-采集与归队 & world、cargo、engine、archive & expeditions-v31；logistics系列\\
-原地列表 & native脚本和控件 & research36；operations34原生隔离测试\\
-导入兼容 & validate、storage、启用扩展函数 & 存档损坏、旧战报与迁移相关测试\\
-\bottomrule\end{longtable}\end{small}
+0.41.0的Vitest回归清单包含44个测试文件、916项测试。下表的规则用例位于\code{tests}目录，省略\code{.test.ts}后缀。原生脚本位于\code{native/tests}，独立执行，未计入上述数量。
+\begin{small}\begin{longtable}{@{}P{31mm}P{50mm}P{63mm}@{}}
+\toprule 关注点 & 主要实现 & 对应用例或脚本\\\midrule\endhead
+\midrule\multicolumn{3}{r}{\footnotesize 验证矩阵续下页}\\\endfoot
+\bottomrule\endlastfoot
+事务与时间 & \code{engine}、\code{storage} & \code{engine}、\code{storage}、\code{resilience}\\
+工位与取消 & \code{engine}、\code{vip}、\code{industry} & \code{workstations-v26}、\code{operations-v34}、\code{balance-v41}\\
+材料与科研 & \code{content}、\code{research}、\code{arsenal} & \code{research-economy}、\code{materials-v27}\\
+预设与出战 & \code{engine}、\code{game.gd} & \code{preset-loading}、\code{deployment}、\code{combat37.mjs}\\
+防御与回合 & \code{battle}、\code{combat_research} & \code{defense-v39}、\code{classic-combat}、\code{battle-round-limit}\\
+统率与技能 & \code{commander}、\code{engine} & \code{combat-growth-v37}、\code{operations-v34}\\
+副本与侦察 & \code{content}、\code{arsenal}、\code{bridge} & \code{campaign-intel-v38}、\code{chapters-research-v35}\\
+采集与归队 & \code{world}、\code{cargo}、\code{archive} & \code{expeditions-v31}、\code{logistics-v15}、\code{expeditions31.mjs}\\
+属性与战力 & \code{attributes}、\code{power} & \code{balance-v41}、\code{balance.mjs}\\
+原地清单与返回 & \code{game.gd}、两套清单控件 & \code{research36.mjs}、\code{ux41.gd}\\
+视图、切档和备份 & \code{projection}、\code{bridge}、\code{game.gd} & \code{rpc-optimization}、\code{ux41.gd}的\code{--recovery}场景\\
+旧档与发布包 & \code{validate}、\code{storage}、\code{bridge} & \code{defense39.mjs}、\code{portable41.py}\\
+\end{longtable}\end{small}
 
-文档任务重新运行42个测试文件、905项测试，全部通过。附录数字表从同一源码构建临时只读证据模块，不启动玩家存档服务。自动测试通过不替代全关卡长期平衡体验；本次另外检查两册PDF的视觉布局和编译诊断。
+规则回归侧重可重复的输入、状态和事件。原生场景另核对实际按钮、滚动位置和恢复流程。对启动、轮询和重存档的性能比较应分别记录服务用时、传输字节和客户端帧耗时，不能以单项改善代替整条交互路径的复测。

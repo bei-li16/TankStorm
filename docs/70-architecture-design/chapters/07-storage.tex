@@ -1,24 +1,42 @@
 \chapter{持久化、兼容与本机安全}
-\section{存档生命周期}
-每档具有ID、主JSON和\code{.backup}；\code{active.json}保存当前选择。新建先写两份再激活，失败仅清理由本次安装创建的文件。读取主档失败尝试备份并提示；两份都坏时保留文件供诊断。
+\section{存档的三个文件}
+每个档位有一个唯一编号。主文件 \code{<id>.json} 保存最近写入的完整状态，\code{<id>.backup} 保存上一笔正常命令执行前的状态。目录内的 \code{active.json} 只记录当前档位编号。战报字节缓存、视图令牌和管理员解锁时间均属于运行中进程，重启后重新建立。
 
-命令立即提交，背景tick先标记脏，每10秒左右刷新主档，切换与退出也刷新。最近几秒纯时间增长可能未落盘，重启后重新推进。备份主要对应上次操作，而非每次tick快照。
+\begin{small}\noindent\begin{tabularx}{\linewidth}{@{}P{28mm}Y@{}}
+\toprule 操作 & 宿主处理次序与可观察结果\\\midrule
+新建或另存 & 拒绝已有编号。先装入主文件和备份，再更新活动指针。失败只清理本次安装创建的档案及临时文件。\\
+正常命令 & 校验并密封候选战报，先写旧状态到备份，再替换主文件，最后切换内存中的状态。命中已有收据时跳过重复提交。\\
+背景推进 & 若最新战报对象变更则重新密封。标脏后，距上次刷盘至少 10 秒才由本次 \code{tick} 刷新主文件。切档和正常退出也会刷新。\\
+列出档位 & 独立列档从磁盘检查主档，再尝试备份。刚同步写入后，可通过 \code{list(true)} 复用当前内存摘要，其他档仍逐一核查。\\
+导出 & 推进并刷新当前档后生成带校验和的独立封装。外层封装与本机原始状态文件分开解析。\\\bottomrule
+\end{tabularx}\par\end{small}
 
-\section{导入与迁移}
-封装含\code{format/schema/ruleset/state/checksum}。checksum为规范化JSON的SHA-256，规范化排序对象键并保留数组序。它检测损坏，不是数字签名或防作弊。
+\section{战报编码与落盘}
+战报通常比订单和钱包变化得慢。若报告非空且对象均被冻结，宿主检查上次的对象数量、身份和顺序。相同就取现成的 UTF-8 字节，否则重新编码。最多保留最近一份不超过 8\,MiB 的战报数组编码。超限仍写入全部内容，空数组或存在未冻结报告时整份序列化。
 
-导入核对封装和校验和，执行结构/语义校验，启用兼容扩展，再复验。结构检查类型、整数、规模和危险键，语义检查订单、库存和内容关联。扩展函数仅补合法旧缺项，不应静默重置现代损坏字段。
+宿主拼接 JSON 前缀、战报数组和其余字段，用 \code{writevSync} 写入同目录临时文件。发生短写时从剩余字节继续，随后同步、关闭并重命名。磁盘格式仍为普通 JSON，顶层键次序可以变化。文件大小不受 8\,MiB 缓存门槛限制。
 
-世界按\code{worldRules/economyVersion/protectionVersion/reserveVersion}迁移；旧矿保留剩余比例；在途目标延期迁移。防御快照用字段存在性区分旧评级与新基础值，历史事件不重算。
+\section{失败后的可见状态}
+单文件替换保障了主文件的写入边界。若备份已更新而主档替换失败，宿主继续用旧内存状态，备份也已是操作前状态。异常退出可能丢失尚未刷盘的纯时间推进，重启时从最近落盘时刻继续计算。恢复操作只能取现有备份，无法逐次撤销历史命令。
+\src{native/rules/bridge.ts}{atomic, encode, install, commit, tick, flush, list}
 
-当前总规则为\code{classic-prototype-v0.1}，战斗规则为\code{classic-combat-v0.39}，应用为0.40.0，分别承担不同兼容职责。
+\clearpage
+\section{启动、恢复和迁移}
+\begin{enumerate}
+\item \textbf{选档。} \code{boot} 优先读取活动指针。加载失败时保留原文件，从可用列表选择最近的档位。列表为空才创建新基地。
+\item \textbf{读档。} \code{load} 先刷新当前档。主档读取失败则尝试同编号备份，成功后提示恢复。两者均失败时保留原件。主动恢复同样把备份推进到当前逻辑时间再写回。
+\item \textbf{验证。} \code{read} 解析 JSON，调用 \code{sealReports} 验证并冻结战报，核对内部编号。随后按顺序启用军械、工业、科研、指挥官扩展，最后再次校验。现代档缺失必填字段时不允许套用旧档默认值。
+\item \textbf{激活。} 按系统时间加该档偏移推进，密封新增报告，写回主档并更新 \code{active.json}，重置脏标记和刷盘时间。
+\end{enumerate}
 
-\section{回环服务和管理入口}
-服务只监听回环，要求POST、精确路径、Bearer令牌并拒绝Origin头；请求体超过280000000字节销毁连接。父进程探测避免服务长期遗留。
+世界扩展按 \code{worldRules}、\code{economyVersion}、\code{protectionVersion} 和 \code{reserveVersion} 区分旧数据。迁移矿储时保留原剩余比例，在途目标延后处理。已付订单继续按旧快照交付。旧战报按事件记录播放，缺少归队凭据时显示装运量，不能据此认定已入库。
 
-root管理使用scrypt和随机盐保存口令摘要，解锁20分钟，连续5次失败冷却1分钟，限制原生模拟充值入口。这是本机误用与浏览器跨源防护，不阻止拥有进程和文件读写权限的本机用户修改游戏。
+\section{交换格式与浏览器事务}
+\code{tankstorm-save} 封装含格式、结构版本、总规则标识、状态及校验和。计算 SHA-256 前按键名递归排序对象，保留数组顺序。校验和用于发现损坏。导入还要核对版本、结构和语义，补齐合法扩展再复验，分配新编号并安装独立档位。重新解析产生的新对象不能继承别的档位的密封资格。
 
-\section{网页存储的不同语义}
-IndexedDB数据库\code{tankstorm-classic-v1}具有\code{saves/backups}。同一readwrite事务中读取、计算、校验、写备份与主值，失败整体回滚；跨标签串行由IndexedDB承担。原生多文件替换没有同样的数据库事务语义。
-\src{src/core/storage.ts}{updateSave；canonical；parseSave}
-\src{native/rules/bridge.ts}{atomic；load；commit；flush；serve}
+结构版本为 1，总规则标识为 \code{classic-prototype-v0.1}，战斗规则为 \code{classic-combat-v0.39}。应用发布到 v\TSVersion\ 时仍需分别识别这三项。网页原型在 \code{tankstorm-classic-v1} 的同一个 IndexedDB 读写事务内操作 \code{saves} 和 \code{backups}，由数据库串行化跨标签写入并统一回滚。
+
+\section{本机权限边界}
+服务只监听回环，核对 POST、路径及 Bearer 令牌，拒绝带非空 Origin 的请求。请求体超过 280\,000\,000 字节时销毁连接。管理口令用随机盐和 scrypt 存储摘要。解锁有效 20 分钟，连续 5 次失败冷却 1 分钟。此机制约束原生模拟充值入口，无法阻止拥有本机进程和文件权限的用户改档。
+\src{src/core/storage.ts}{updateSave, canonical, parseSave}
+\src{native/rules/bridge.ts}{read, load, boot, activate, serve}

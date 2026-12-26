@@ -1,30 +1,57 @@
-\chapter{模块划分与依赖}
+\chapter{模块划分与视图同步}
 \section{职责矩阵}
-\begin{small}\begin{longtable}{@{}P{43mm}P{54mm}P{47mm}@{}}
-\toprule 模块 & 职责 & 边界\\\midrule\endhead
-\code{types.ts} & 状态、命令、订单、战报、行军结构 & 类型不替代运行时校验\\
-\code{content.ts}与JSON & 车型、基础曲线、战役、任务 & 内容与动态状态分离\\
-\code{engine.ts} & 创建、命令、库存预约、统一推进 & 核心状态变更入口\\
-\code{battle.ts} & 目标、回合、随机流、伤害、战损 & 无存档IO和动画\\
-\code{growth.ts/research.ts} & 上限、时间、前置、材料节省 & 前置与效果分开\\
-\code{vip.ts/industry.ts} & 工位、加速、独立车间解锁 & 每厂单独生产线\\
-\code{arsenal.ts} & 报价、核心副本、批量维修 & 计算报价但不提交\\
-\code{world.ts/cargo.ts} & 矿储、守军、刷新、运力 & 固定区域梯度\\
-\code{commander.ts} & 声望、统率、概率和容量 & 效果进入战斗快照\\
-\code{power.ts/attributes.ts} & 战力、十一项贡献 & 估值不替代模拟\\
-\code{archive.ts/overview.ts} & 收据、分类、结算汇总 & 读模型与发奖分离\\
-\code{dispatch.ts/planning.ts} & 调度、休整与核心预算 & 基于事实派生\\
-\code{validate.ts/storage.ts} & 校验、导入导出、网页存储 & 原生IO由桥接负责\\
-\code{library.ts/format.ts} & 分类手册、数值缩写 & 缩写不参与计算\\
-\code{native/rules/bridge.ts} & 宿主、RPC、视图和文件 & 适配层复用核心规则\\
+下表中未带目录的 TypeScript 文件位于 \code{src/core/}。主界面负责收集输入、显示报价和回放。能否扣费、出征与发奖由宿主调用领域规则判断。
+
+\begin{small}\begin{longtable}{@{}P{50mm}P{51mm}P{50mm}@{}}
+\toprule 模块 & 主要职责 & 需保持的边界\\\midrule\endhead
+\code{types.ts} & 状态、命令、订单、战报和行军结构 & 读取外部数据仍需校验\\
+\code{content.ts} 与设计 JSON & 车型、基础曲线、战役和任务 & 内容与动态进度分离\\
+\code{engine.ts} & 命令、库存预约与统一推进 & 只向调用方返回候选结果\\
+\code{battle.ts} & 目标、回合、随机流、伤害和战损 & 不访问文件和播放器\\
+\code{growth.ts}、\code{research.ts} & 上限、工时、前置和材料节省 & 前置与效果分开计算\\
+\code{vip.ts}、\code{industry.ts} & 工位、免费时长和车间解锁 & 每座工厂独立计时\\
+\code{arsenal.ts} & 报价、核心副本与批量维修 & 报价不触发提交\\
+\code{world.ts}、\code{cargo.ts} & 守军、补给、矿储与运力 & 结算需读取目标当前状态\\
+\code{commander.ts} & 声望、统率、成功率与带兵量 & 出征后使用既有快照\\
+\code{power.ts}、\code{attributes.ts} & 战力估值及十一项属性贡献 & 混编防御按车型解释\\
+\code{archive.ts}、\code{overview.ts} & 收据、分类和结算汇总 & 读取记录不会发奖\\
+\code{dispatch.ts}、\code{planning.ts} & 调度、休整与核心预算 & 预览由当前状态派生\\
+\code{validate.ts}、\code{storage.ts} & 校验、导入导出与网页存储 & 原生文件由桥接层处理\\
+\code{library.ts}、\code{format.ts} & 分类手册和数字缩写 & 缩写不参与计费\\
+\code{native/rules/bridge.ts} & 宿主、RPC、视图、读写与激活 & 负责会话与磁盘状态\\
+\code{native/rules/projection.ts} & 视图差异、历史摘要、守军属性表 & 缓存有效期不同，见下页\\
 \bottomrule\end{longtable}\end{small}
 
-\section{实际依赖与配置归属}
-职责上表现调用适配、适配调用领域。源码有跨职责引用：引擎使用报价和校验，存储使用\code{assertState}，世界和报价共享战斗及内容。分层表达职责；工程未强制单向依赖约束，不应仅凭此图推断循环依赖。
+\section{配置归属与数据出口}
+车型、克制和基础经济取自规则 JSON。科技、战役、世界梯度、VIP 和统率由 TypeScript 模块生成。地图布局、声音和播放节奏由 GDScript 控制。模块间存在调用和数据共享，修改车型需同步检查报价、战力、库存校验和图集映射。
 
-车型参数、克制和基础经济集中于JSON；科技、战役、核心、世界梯度、VIP及统率由TypeScript生成；布局、颜色、声音与节奏属于GDScript。新增数值应通过目录和读模型下发，避免多个界面各自计算正式报价。
+\code{NativeStore.view()} 每次构造 \code{state} 和 \code{info}。前者去掉命令收据，用战报摘要替换事件流与阵容快照。后者包含调度、属性、报价、情报、归队和档案。完整历史通过 \code{report} 读取，导出存档须走 \code{export}。
 
-\section{写模型与读模型}
-\code{GameState}是唯一事实集合。\code{NativeStore.view()}生成\code{info}，包含可用编队、工位、报价、建筑收益、维修、声望、战力、敌军情报和运输状态。\code{boot}额外返回\code{catalog}，承载车型、科技树、副本、VIP表和图书馆。
+\clearpage
+\section{全量响应、增量响应与恢复}
+客户端发送请求时附上最后成功处理的 \code{viewToken}。宿主只保留最近一次生成的视图基准，并为本次响应创建新令牌。旧调用者没有字符串令牌时，宿主清除比较基准并返回完整视图。
 
-常规响应剔除收据和战报事件/初末快照，完整战报按需读取。但\code{view()}仍计算全量表，不是增量同步。
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[x=1mm,y=1mm]
+\node[box,text width=61mm] (a) at (-38,0) {Godot 已持有视图 A\\请求带令牌 A};
+\node[box,text width=61mm] (b) at (38,0) {宿主比较字段并返回差异\\基准更新为 B};
+\node[box,text width=61mm] (c) at (-38,-25) {响应在途中丢失\\客户端仍持有 A 或清空令牌};
+\node[box,text width=61mm] (d) at (38,-25) {下一次请求与 B 失配\\返回完整视图 C};
+\draw[flow](a)--(b);
+\draw[flow,Accent,dashed] (b.south)--++(0,-5mm) -| (c.north);
+\draw[flow](c)--(d);
+\end{tikzpicture}
+\caption{丢失一次响应后的视图恢复。重读状态与重做命令是两个独立操作。}
+\end{figure}
+
+同一档位的令牌匹配时，\code{ViewChannel} 比较顶层字段的 JSON 表示，返回 \code{patch: true} 和已变字段。客户端分别覆盖两个字典的同名键。数组整体替换，因此取消最后一单后，空订单表也会清掉旧记录。顶层字段消失、首次请求、令牌失配或档位变化均返回全量。启动、载入、新建、另存、恢复和导入强制重新建立基准。报告、结算、目录和消息按本次操作附加。
+
+\section{复用范围与失效条件}
+\begin{small}\noindent\begin{tabularx}{\linewidth}{@{}P{37mm}Y@{}}
+\toprule 生命周期 & 可复用的结果与限制\\\midrule
+静态内容 & 同阶参考攻击、基础能力及无加成车辆只依赖静态车型表。科技、库存和战斗属性按当前快照读取。\\
+一次启动目录 & \code{compactEnemies} 独立开启守军去重。主线和核心共用属性表，阵位传属性下标、位置、数量和总生命。客户端逐项复制还原并删除临时表。世界守军与历史战报沿用原结构。\\
+一次视图 & 可用编队、单车分值、工位、建设与科研等待、通关集合在本次复用。行军报价共享可用编队，两种自动编队共享战力表。\\
+最近一组档案 & \code{ArchiveProjection} 要求战报已冻结且数量、对象身份与顺序不变。含世界记录时还比较归队日志、行军编号、目标、阶段、货物及目标类型、名称、编号、坐标。\\
+最近一组字段 & 历史投影对象未变可省去重复序列化。重新读档后即使编号相同，仍须按新对象核对。存档字节缓存另见第 7 章。\\
+\bottomrule\end{tabularx}\par\end{small}

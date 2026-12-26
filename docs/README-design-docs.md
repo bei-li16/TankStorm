@@ -1,50 +1,46 @@
-# 架构与详细设计文档
+# 坦克风云 v0.41.0 架构与详细设计
 
-当前版本请同时阅读 [0.41.0 架构与详细设计增补](73-optimization/architecture.md)和[优化与复测](73-optimization/README.md)。增补记录视图同步、存档事务、资源加载与绘制的变化。下面两册仍对应原始基线，重编原版时应使用对应提交的源文件及依赖。
+两册以 [v0.41.0 发布提交 f1a52a2](https://github.com/bei-li16/TankStorm/tree/f1a52a2db3d6cec7ff56ac9dda62d951062458a0) 为基线，编制日期为 2026-12-26。启动、增量同步、事务存档、战报复用、客户端绘制和资源加载的增补均已并入原章节。可从[增补主题索引](73-optimization/architecture.md)查看每项改动的正文与代码位置。
 
-## v0.40.0 两册基线
+| 文档 | 页数（含封面、目录） | 查阅重点 | LaTeX 入口 |
+| --- | ---: | --- | --- |
+| [架构设计 PDF](70-architecture-design/TankStorm-Architecture-v0.41.0.pdf) | 20 | 运行进程、模块边界、命令事务、统一时钟、绘制与资源、存档恢复、交付和演进 | [main.tex](70-architecture-design/main.tex) |
+| [详细设计 PDF](71-detailed-design/TankStorm-Detailed-Design-v0.41.0.pdf) | 42 | 字段和协议、订单和经济、科研与统率、战斗结算、远征与副本、交互与档案、兼容校验、场景追踪和规则表 | [main.tex](71-detailed-design/main.tex) |
 
-两册按当前工程实现编写，源码基线为 `570e6694ba1d13123850502bd0aa5764c2ad1483`，编制日期为 2026-10-23（Asia/Singapore）。
+[源码清单](70-architecture-design/generated/baseline.json)记录了 214 个文件的摘要及本次 44 个测试文件、916 项测试的结果。[规则附表](71-detailed-design/generated/rules-tables.tex)从实际模块导出，覆盖 28 款车型、27 项科技、主线 36 章 576 关、核心 20 章 320 关和 11 档 VIP。源码清单另核对了 40 篇图书馆条目。页数、文件摘要和版面检查结果见[验收记录](design-docs-verification.txt)。
 
-- [架构设计 PDF](70-architecture-design/TankStorm-Architecture-v0.40.0.pdf)：15 页，运行架构、模块、事务、时间、表现、存储、构建和维护边界。
-- [详细设计 PDF](71-detailed-design/TankStorm-Detailed-Design-v0.40.0.pdf)：34 页，数据、RPC/命令、订单、经济、科研、成长、战斗、世界、副本、档案、兼容与验证。
-- LaTeX 入口分别为两个目录的 `main.tex`，`chapters/` 为正文，`generated/` 为从源码导出的附表和基线。
+[性能数据](73-optimization/performance.md)沿用发布阶段的实测记录，比较基准为 [f7e22ed](https://github.com/bei-li16/TankStorm/commit/f7e22ed6cff57f8b595a4aa8116161364238ce33)。本次重新执行了规则测试。旧版文档可从[历史提交](https://github.com/bei-li16/TankStorm/tree/f7e22ed6cff57f8b595a4aa8116161364238ce33/docs)查阅。
 
-主线 36 章 576 关、核心 20 章 320 关、28 车型、27 科技和 40 篇手册均按源码导出核对。文档任务重新运行 42 个测试文件、905 项测试并全部通过。本文档不是新的软件 Release，也没有修改游戏规则。
+## 使用已有附表编译
 
-## 重新编译
-
-Windows 下需要 XeLaTeX（本次使用本机 MiKTeX）、中文字体 SimSun/Microsoft YaHei/KaiTi，以及 Times New Roman、Segoe UI、Consolas。项目使用 ctex、TikZ、longtable、tabularx、fontspec、hyperref 等包。
-
-从工程根目录运行：
+在 Windows 上使用 PowerShell 7 和 XeLaTeX。本次使用 MiKTeX，需安装 ctex、fontspec、TikZ、longtable、tabularx、hyperref 等宏包及 SimSun、Microsoft YaHei、KaiTi、Times New Roman、Segoe UI、Consolas 字体。两册共用[排版设置](latex-tools/design-layout.tex)与[版本宏](70-architecture-design/generated/edition.tex)。请保留目录结构，从工程根目录运行下列命令。
 
 ```powershell
 pwsh -NoProfile -File docs/latex-tools/build-design-docs.ps1
 ```
 
-脚本检查源码基线后，运行三遍 XeLaTeX以稳定目录、页码和引用，检查溢出与缺字，将两个 PDF 放回各自源目录。默认清除本次编译目录；调试时可使用 `-KeepIntermediate`，完成后应删除对应临时目录。编译产生的 `.aux`、`.log`、`.toc`、`.out`、`.xdv` 等不属于交付物。
+[编译脚本](latex-tools/build-design-docs.ps1)先检查版本宏和清单中文件的 SHA-256。摘要按 UTF-8 读取并将 CRLF 统一为 LF。每册至少编译三遍，最多五遍，比较辅助文件并检测引用、缺字和溢出。两册都通过后才将 PDF 写入各自目录。默认清理本次构建目录，调试时可加 `-KeepIntermediate` 并按输出路径检查日志。
 
-## 随代码更新规则附表
+## 更新源码基线和附表
 
-`collect-evidence.mjs` 读取实际模块，不启动玩家存档服务。更新前先审阅新源码与正文，随后从工程根目录运行：
+仅修改正文时可直接复编。更换软件版本时，先在[采集脚本](latex-tools/collect-evidence.mjs)中更新 `commit` 与 `documentDate`，核对版本、模块范围、定位符和正文，再从对应版本的工作树执行下列命令。本次使用 Node.js 24。
 
 ```powershell
+npm ci --no-fund --no-audit
 New-Item -ItemType Directory -Path tmp/design-docs -Force
-npm test -- --maxWorkers=2 --reporter=json --outputFile=tmp/design-docs/tests.json
+npm test -- --maxWorkers=1 --reporter=json --outputFile=tmp/design-docs/tests.json
 node docs/latex-tools/collect-evidence.mjs
 pwsh -NoProfile -File docs/latex-tools/build-design-docs.ps1
 ```
 
-附表更新不自动改正文、封面版本或文档日期。`baseline.json` 中的 SHA-256 对源码文本统一 LF 换行后计算，避免 CRLF/LF 造成误报。文档的维护建议与当前行为明确分开；历史说明中未落地或已变更的机制不作为现行接口承诺。
+采集脚本核对目标提交、工作树和测试结果，重新生成源码清单、版本宏、[源码定位表](70-architecture-design/generated/source-map.tex)与规则附表。正文、测量条件和示例仍需人工复核。文档提交与它描述的软件提交可以不同。
 
-## 视觉复核
+## 版面与链接复核
 
-最终 PDF 已栅格化检查全部页面，并对封面、目录、架构/状态图、伤害公式与长表单页复核。检查项包括缺字、溢出、遮挡、表格跨页、页眉页脚、页码、公式和目录链接。复核结果见 [验收说明](design-docs-verification.txt)。渲染 PNG、缩略图、测试临时数据和编译缓存在交付前清理。
-
-可使用带有 `pypdf`、`pdfplumber`、`pypdfium2` 和 `Pillow` 的 Python 环境重新生成逐页图片、联系表及自动检查结果：
+在安装了 `pypdf`、`pdfplumber`、`pypdfium2` 和 `Pillow` 的 Python 环境执行[检查脚本](latex-tools/inspect-design-docs.py)。
 
 ```powershell
-python docs/latex-tools/inspect-design-docs.py tmp/design-docs/visual
+python -X utf8 -B docs/latex-tools/inspect-design-docs.py tmp/design-docs/visual
 ```
 
-脚本不会替代人工视觉复核。完成后应清除本次生成的 `tmp/design-docs`；最终 PDF 与 LaTeX 源文件均在 `docs` 对应目录中。
+检查 `inspection.json` 中的页数、书签、目录跳转、文本与边界，再逐页查看 PNG 缩略图，放大查看流程图、公式、长字段和跨页表。变更排版后重新检查受影响的页面并更新验收记录。完成后清理本次生成的编译目录、测试 JSON、临时导出包和渲染图片，保留两册 PDF、LaTeX 源文件及 `generated/` 内的基线与附表。

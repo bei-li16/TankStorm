@@ -1,44 +1,79 @@
 \chapter{存档校验、迁移和异常}
-\section{结构与语义双层校验}
-\code{validateShape}对unknown数据检查类型、整数范围、对象键、列表长度、枚举和必要字段，拒绝\code{__proto__/constructor/prototype}危险键。\code{assertState}再检查已知规则、库存关联、队列、时间、内容ID及可达的业务不变量。TypeScript只在开发期生效，不能替代导入校验。
+\section{从文件到可用状态}
+原生主档与备份直接保存\code{GameState}，导出文件另有封装及校验和。两条路径最终都要校验状态、启用合法旧扩展并复验。读入的JSON只提供数据，迁移资格由版本和字段共同决定。
 
-玩家科研/建筑以120为限，经验显示封顶；统率、声望和技能采用更大数值范围但仍必须安全。原生导入文本上限是256000000个JavaScript字符串长度单位，HTTP请求体上限另为280000000字节，不应混称严格同一个256MiB限制。
+\subsection{结构校验和语义校验}
+\code{validateShape}从未知输入检查字段类型、整数范围、数组长度、对象键和枚举。对象与记录检查拒绝自有键\code{__proto__}、\code{constructor}和\code{prototype}。费用只允许六种货币键，阵位必须为六格，科技必填集合按原版本选择。缺失本版本必填字段时直接拒绝，不能先补零再绕过检查。
 
-\section{兼容矩阵}
-\begin{small}\begin{longtable}{@{}P{35mm}P{54mm}P{55mm}@{}}
-\toprule 对象/版本 & 缺失时含义与迁移 & 必须保留\\\midrule\endhead
-\code{arsenal/industry} & 合法早期档补扩展与高阶库存键 & 原有库存、订单、首通\\
-\code{researchVersion=2} & 旧科技树补新节点0级 & 原等级和已付费用\\
-\code{commandVersion=1} & 旧统率作为prestigeFloor & 不补声望、金币、书\\
-\code{leadershipHistory} & 缺失且有last结果时迁为legacy一条 & 不编造过往随机roll\\
-\code{economyVersion=3} & 资源点按新梯度和剩余比例更新 & 在途目标延期，保留出征能力\\
-\code{reserveVersion=1} & 按旧余量比例扩储 & 不载入即满矿\\
-\code{ArmyStack.defense} & 无新标记时按旧比例减伤评级解释 & 不误当平减基础防御\\
-\code{BattleReport} & 按原事件/规则播放 & 不重新模拟、损失或发奖\\
-\code{expeditionLog} & 旧字段可补派生显示 & 不把“无在途队”猜成已入库\\
-\bottomrule\end{longtable}\end{small}
+\code{assertState}进一步核对规则标识、核心与首通编号、车辆守恒、队列关联、世界地点、行军和时钟。战报检查沿用记录中的战斗版本。当前规则下只有火箭车能对空位留下地面事件，伤害、剩余生命和数量必须为零，且不得标注闪避或暴击。若结束时双方仍存活，必须打满50个大回合且先手方负。核心奖励只能关联到我方胜利的核心战报。
 
-新防御标记由baseDefense或damageReduction字段是否存在判断：存在则defense为平减、damageReduction为评级；都不在时defense解释为旧评级且平减为0。不能对所有旧报告统一补车型当前防御。
-
-\section{导入导出与原生恢复}
-导出对format、schema、ruleset和state规范化求SHA-256。导入先验checksum，再验状态，补扩展后复验；原生安装为新UUID，不覆盖当前档。复制也创建独立ID，导入/复制失败仅清理本次新文件。
-
-主档读取失败尝试backup；列表可标recoverable。恢复先将备份推进至当前时刻并完整校验，再替换主档。原生atomic使用同目录临时文件、文件同步与rename，减少半写；主档和备份之间不具备数据库级共同提交。
-
-\section{异常分类与界面处理}
-\begin{small}\noindent\begin{tabularx}{\linewidth}{@{}P{29mm}Y@{}}
-\toprule 分类 & 处理语义\\\midrule
-业务拒绝 & 材料不足、队列满、前置不满足；提示并保留当前页面与滚动。\\
-乐观并发/幂等 & 陈旧revision拒绝；同ID异命令冲突；同ID同命令取原结果。\\
-协议/连接 & HTTP失败或非法JSON；原命令可能已提交，需要保留原ID判断。\\
-存储故障 & 磁盘写入/rename失败、档案损坏；尝试备份并保留诊断文件。\\
-规模限制 & 时间跨度、事件次数、对象数量或整数上限；中止当前克隆事务。\\\bottomrule
-\end{tabularx}\end{small}
-
-\section{已知实现边界}
-JSON仍保留早期buildingCurve等描述字段，当前资源、成本、时间实际采用TypeScript重建的曲线，不能仅解析旧JSON字段得出游戏行为。少数历史失败建议仍提到高阶战车提升先手，但当前commanderStats不读取车型；应以函数为准。
-
-回执对象校验有默认键数量上限，统率历史保留全部批次，未见独立历史分卷或周期清理机制。长期极大存档可能增长、触及校验规模或造成克隆成本。无玩法等级上限不等于支持数学意义的无限大数值。
+新解析的报告须通过完整检查。已由引擎验证并递归冻结的对象才可使用第1章的共享路径。每次仍检查报告数组的类型与长度。导入另一档即使含有相同战报编号，也要重新校验所有新对象。
 \src{src/core/validate.ts}{validateShape}
-\src{src/core/engine.ts}{assertState}
+\src{src/core/engine.ts}{assertState, sealReports}
+
+\subsection{原生读取和导入导出}
+\begin{enumerate}
+\item 本机读档由\code{NativeStore.read}解析主档或备份，调用\code{sealReports}后核对内部编号与文件编号。然后依次启用军械、工业、科研和指挥官扩展，复验状态。
+\item 导出前推进并刷新当前档。\code{exportSave}校验状态，将\code{format}、\code{schema}、\code{ruleset}和\code{state}作为载荷。递归按键名排序对象，保持数组顺序，将规范化结果按UTF-8编码，以SHA-256计算十六进制校验和。最终封装另含\code{checksum}。
+\item \code{parseSave}先限制文本长度，再解析JSON，检查格式\code{tankstorm-save}、结构版本1、总规则标识和校验和。通过后验证原状态，按本机相同顺序补扩展并复验。校验和用于发现损坏，字段和业务约束仍需独立检查。
+\item 原生导入先刷新原档，为通过检查的输入分配新UUID，按其时间偏移推进后安装独立档。导出到用户目录时客户端先写随机后缀临时文件，刷新并检查错误，关闭后再重命名。
+\end{enumerate}
+\src{src/core/storage.ts}{canonical, exportSave, parseSave}
+
+\clearpage
+\section{兼容矩阵}
+\begingroup\renewcommand{\arraystretch}{1.12}\begin{small}\begin{longtable}{@{}P{35mm}P{55mm}P{54mm}@{}}
+\toprule 对象或版本 & 兼容处理 & 保留条件\\\midrule\endhead
+\midrule\multicolumn{3}{r}{\footnotesize 兼容矩阵续下页}\\\endfoot
+\bottomrule\endlastfoot
+\code{arsenal/industry} & 合法早期档补扩展及高阶库存键。 & 保留原有库存、首通、已付订单及工时。\\
+\code{researchVersion} & 旧树只补缺失节点为0级，升级到版本2。 & 保留已有等级，已付订单不按新价扣费。\\
+\code{commandVersion} & 旧档以当前统率设置\code{prestigeFloor}，迁至版本1。 & 保留训练资格，军衔和属性按实际声望计算。\\
+\code{leadershipHistory} & 缺历史时只迁入现有最近一批并标记\code{legacy}，无记录则建空表。 & 旧记录不补造请求批量和逐次随机数。\\
+\code{worldRules}与保护版本 & 旧世界首次启用时初始化补给时刻，升级保护规则后清除过期据点情报。 & 有队伍在途的目标延后迁移。\\
+\code{economyVersion}与\code{reserveVersion} & 地点经济迁至版本3，矿储迁至版本1。按旧剩余比例换算新储量并清除相应旧情报。 & 保留耗竭程度，空矿仍为空矿，出征快照不改。\\
+\code{ArmyStack.defense} & 有\code{baseDefense}或\code{damageReduction}时按平减防御解释，旧版按减伤评级解释。 & 旧快照平减为0，不能补入当前车型防御。\\
+\code{BattleReport} & 按历史事件播放。早期齐射缺少逐发分组字段时走兼容逻辑。 & 不重算伤害、扣车或再发奖。\\
+\code{expeditionLog} & 旧收据可由货物和地点补展示字段，缺入库明细时标为未确认。 & 不能只凭队伍消失推断货物已全部入库。\\
+\end{longtable}\end{small}\endgroup
+
+世界迁移在时间推进开始时执行，每次处理行军到达后再次检查。未完成的远征继续使用出发时的队伍快照。目标解除占用后才应用延期的地点变更。
+\src{src/core/world.ts}{enableRenewableWorld, configureSite}
 \src{src/core/combat_research.ts}{defenseStats}
+
+\section{原生写入与故障恢复}
+\begingroup\setlength{\parskip}{1pt}
+\subsection{单文件替换与提交顺序}
+\code{atomic}将内容写到同目录的\code{.tmp}文件，完成后执行\code{fsyncSync}，关闭文件并重命名。战报为空或存在未冻结报告时整份状态直接序列化。冻结报告可将JSON前缀、战报数组UTF-8字节和剩余状态分段写入。若\code{writevSync}只写出部分字节，下轮从首个未写入位置继续，写出零字节时报错。超过8\,MiB的战报数组仍然写入，只是不保留编码缓存。
+
+\begin{small}\begin{longtable}{@{}P{33mm}P{60mm}P{51mm}@{}}
+\toprule 路径 & 写入次序 & 故障边界\\\midrule\endhead
+\midrule\multicolumn{3}{r}{\footnotesize 写入路径续下页}\\\endfoot
+\bottomrule\endlastfoot
+新命令提交 & 校验候选状态。先将旧状态写入\code{.backup}，再替换主档，最后切换内存状态。 & 主档替换失败时内存仍为旧状态，备份可能已更新。重复收据跳过提交。\\
+后台推进 & \code{tick}更新内存并置脏。距上次刷盘达到10秒时刷新主档。切档和正常退出也刷新。 & 突然终止时最近的内存进度可能未写出，恢复以文件及逻辑时钟为准。\\
+新建、复制、导入 & 检查新编号未占用，按主档、备份、\code{active.json}的次序安装，最后激活内存状态。 & 安装异常只尝试清理新档的两份文件及对应临时文件，原档保留。\\
+载入已有档 & 刷新旧档，读取目标，按系统时间加目标档偏移推进，校验后写目标主档、活动指针和内存。 & 主档损坏尝试同编号备份。指针和主档分步替换，失败时需分别核对。\\
+主动恢复 & 读当前档的操作前备份，用备份自身时间偏移推进并校验，再替换主档与内存。 & 只提供最近一份备份。恢复后即使编号相同，客户端也应重建视图。\\
+\end{longtable}\end{small}
+
+每个文件独立替换。写入中断时无法假设主档、备份与活动指针同时回滚。历史网页原型的\code{updateSave}在IndexedDB的单个读写事务中处理主档和备份，原生文件的写入次序仅适用于随包规则进程。
+
+\subsection{列档与启动恢复}
+独立\code{list}合并主档和备份的文件编号，逐档校验主档，失败再查同编号备份。仅备份可读时置\code{recoverable}为真，两份均不可读时从列表略过。刚完成同步写入的\code{list(true)}允许复用活动档内存摘要，其他档仍要读取。
+
+\code{boot}优先尝试活动指针。失败时保留原文件，按有效档的文件修改时间降序、编号升序选择首项。没有可用档才新建。发生回退时响应中的\code{recovered}提供提示。
+
+启动页重试时，若规则进程已退出，则重新创建进程和握手文件路径。若进程仍在且端口已知，则重发\code{boot}，端口未知时继续等待握手。正常运行期间规则进程每秒检查父进程。发现父进程退出后，刷新脏数据、释放会话锁、清理握手文件并关闭服务。
+\src{native/rules/bridge.ts}{read, list, boot, load, install, commit, flush, atomic}
+
+\section{校验规模与长期运行边界}
+\begin{itemize}
+\item 导入文本上限为256000000个UTF-16码元。HTTP请求体另限280000000字节，包含外层JSON和转义开销。两个阈值计量不同。
+\item 单次休整限1至720个整数小时，命令按分钟传送。单次时间推进跨度和累计休整偏移各限315360000000毫秒，单次推进循环最多100000次。超限时中止本次处理。
+\item 主建筑和玩家科技上限为120级。统率、声望和战斗技能允许超过120，仍须满足安全整数和对应字段的范围。钱包每项最多$10^{12}$，自产余数范围为0至3599999。
+\item 命令收据使用记录默认上限100000个键。统率训练历史保留全部批次，每批最多1000次。新批次校验随机数长度、末次结果、成功即停和请求批量。400条战报的裁剪规则不适用于这两类数据，长期存档须另行关注体积与复制开销。
+\end{itemize}
+\src{src/core/engine.ts}{advanceInPlace, execute, assertState}
+\src{src/core/rest.ts}{validateRestMinutes}
+\endgroup

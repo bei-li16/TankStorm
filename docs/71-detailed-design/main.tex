@@ -1,13 +1,13 @@
 \documentclass[UTF8,fontset=none,zihao=-4,oneside,openany]{ctexbook}
 \usepackage{docstyle}
-\hypersetup{pdftitle={坦克风云 v0.40.0 详细设计},pdfauthor={TankStorm 工程文档}}
+\hypersetup{pdftitle={坦克风云 v\TSVersion\space \TSBook},pdfauthor={TankStorm 工程文档},pdfsubject={Windows x64 单机版，源码基线 \TSShort}}
 \makeatletter
-\renewcommand*\l@chapter[2]{\addpenalty{-\@highpenalty}\vskip 2pt\@dottedtocline{0}{0em}{4.0em}{\bfseries #1}{\bfseries #2}}
+\renewcommand*\l@chapter[2]{\addpenalty{-\@highpenalty}\vskip 1pt\@dottedtocline{0}{0em}{4.0em}{\bfseries #1}{\bfseries #2}}
 \makeatother
 \begin{document}
-\doccover{详细设计}{数据契约、状态转换、计算公式与边界验证}{本册按当前工程说明字段、命令、工位、经济、科研、战斗、世界、成长和存档兼容。附表直接取自源码，说明的是现有实现，不承诺历史设想已全部落地。}
+\doccover{\TSBook}{数据契约、状态转换、计算公式与边界验证}{从字段与命令查到具体实现，逐步核算工位交付、战斗伤害和采集归队。附录从同一版本源码导出车辆、科技、章节与经济参数，便于复算和回归验证。}
 \frontmatter
-\begingroup\linespread{1.0}\selectfont\tableofcontents\endgroup
+\begingroup\setlength{\parskip}{0pt}\linespread{1.0}\selectfont\tableofcontents\endgroup
 \mainmatter
 \input{chapters/01-data-model}
 \input{chapters/02-protocol}

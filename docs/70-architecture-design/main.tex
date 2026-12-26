@@ -1,12 +1,23 @@
 \documentclass[UTF8,fontset=none,zihao=-4,oneside,openany]{ctexbook}
 \usepackage{docstyle}
-\hypersetup{pdftitle={坦克风云 v0.40.0 架构设计},pdfauthor={TankStorm 工程文档}}
+\hypersetup{pdftitle={坦克风云 v\TSVersion\space \TSBook},pdfauthor={TankStorm 工程文档},pdfsubject={Windows x64 单机版，源码基线 \TSShort}}
 \begin{document}
-\doccover{架构设计}{运行边界、模块职责、状态一致性与工程交付}{本册回答系统如何组织、数据由谁维护、界面与规则怎样协作，以及存档、兼容和验证如何构成闭环。具体公式、字段与命令行为见配套《详细设计》。}
+\doccover{\TSBook}{运行边界、模块职责、状态一致性与工程交付}{从启动一局游戏开始，沿请求、规则计算、存档与画面刷新追踪数据。重点说明双进程如何协作，收到旧响应、切换档位或写盘失败时，系统如何保护已有进度。}
 \frontmatter
 \setcounter{tocdepth}{0}
 \hypersetup{bookmarksdepth=2}
 \tableofcontents
+\vfill
+\noindent{\large\sffamily\bfseries\color{Ink}两册对照阅读}\par\smallskip
+\begin{small}\noindent\begin{tabularx}{\linewidth}{@{}Y P{32mm} P{47mm}@{}}
+\toprule 需要核对的问题 & 本册 & 《详细设计》\\\midrule
+请求超时后能否再次点击 & 第 2 至 4 章 & 第 2、9、10 章\\
+排队、休整和仓储怎样一起结算 & 第 5 章 & 第 3、4、7 章\\
+回放如何还原战斗和归队结果 & 第 6 章 & 第 5 至 8 章\\
+读档失败后如何保护进度 & 第 4、7 章 & 第 1、9、10 章\\
+核对实现位置和规则参数 & 附录 A & 附录 A\\\bottomrule
+\end{tabularx}\par\end{small}
+\vspace{12mm}
 \mainmatter
 \input{chapters/01-scope}
 \input{chapters/02-runtime}

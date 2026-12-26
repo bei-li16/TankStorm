@@ -1,124 +1,15 @@
-# TankStorm 0.41.0 架构与详细设计增补
+# v0.41.0 架构与详细设计章节索引
 
-适用范围为 Windows 原生客户端、随包规则进程和共用 TypeScript 规则。以 0.40.0 的[架构设计](../70-architecture-design/TankStorm-Architecture-v0.40.0.pdf)第 2、4、6、7 章和[详细设计](../71-detailed-design/TankStorm-Detailed-Design-v0.40.0.pdf)第 2、6、7、8、9 章为基础。两册的生成基线见[编制说明](../README-design-docs.md)，本轮对照源码为 `f7e22ed`。本增补更新启动顺序、超时、视图传输、战报处理及绘制方式。
+本次增补已合入原有的[架构设计](../70-architecture-design/TankStorm-Architecture-v0.41.0.pdf)和[详细设计](../71-detailed-design/TankStorm-Detailed-Design-v0.41.0.pdf)。两册共用 [v0.41.0 发布源码](https://github.com/bei-li16/TankStorm/tree/f1a52a2db3d6cec7ff56ac9dda62d951062458a0)。下表按原增补主题定位，便于从问题追到实现和测试。
 
-应用版本升至 0.41.0，存档仍用 `schema = 1` 和 `classic-prototype-v0.1`，新战报仍用 `classic-combat-v0.39`。**玩家可以直接打开原来的存档。** 不需要转换程序，也不需要为旧战报补算防御、伤害或奖励。
+| 主题 | 《架构设计》 | 《详细设计》 | 代码或验证入口 |
+| --- | --- | --- | --- |
+| 双进程启动、握手、端口和超时 | [第 2 章](../70-architecture-design/chapters/02-runtime.tex) | [第 2 章](../71-detailed-design/chapters/02-protocol.tex) | [game.gd](../../native/scripts/game.gd) |
+| 令牌、字段替换、目录压缩、丢包恢复 | [第 3 章](../70-architecture-design/chapters/03-modules.tex) | [第 2 章](../71-detailed-design/chapters/02-protocol.tex) | [projection.ts](../../native/rules/projection.ts) |
+| 切档、请求重试、战报冻结与复用 | [第 4 章](../70-architecture-design/chapters/04-transactions.tex) | [第 1 章](../71-detailed-design/chapters/01-data-model.tex)、[第 10 章](../71-detailed-design/chapters/10-traces.tex) | [RPC 与存档回归](../../tests/rpc-optimization.test.ts) |
+| 订单、加速报价、休整与归队入库 | [第 5 章](../70-architecture-design/chapters/05-time.tex) | [第 3 章](../71-detailed-design/chapters/03-jobs-time.tex)、[第 4 章](../71-detailed-design/chapters/04-economy-industry.tex)、[第 7 章](../71-detailed-design/chapters/07-world-campaign.tex) | [交互场景](../../native/tests/ux41.gd) |
+| 清单复用、绘制、贴图预取、地形与音频 | [第 6 章](../70-architecture-design/chapters/06-presentation.tex) | [第 6 章](../71-detailed-design/chapters/06-battle.tex)、[第 8 章](../71-detailed-design/chapters/08-ui-archive.tex) | [导出资源检查](../../native/tests/render41.gd) |
+| 文件替换、编码缓存、迁移与恢复 | [第 7 章](../70-architecture-design/chapters/07-storage.tex) | [第 9 章](../71-detailed-design/chapters/09-validation.tex) | [bridge.ts](../../native/rules/bridge.ts) |
+| 构建、独立解压和验收 | [第 8 章](../70-architecture-design/chapters/08-delivery.tex)、[第 9 章](../70-architecture-design/chapters/09-evolution.tex) | [第 10 章](../71-detailed-design/chapters/10-traces.tex) | [portable41.py](../../native/tests/portable41.py) |
 
-## 1. 运行边界与调用链
-
-```text
-TankStorm.exe · Godot
-  main.tscn → game.gd  输入、页面、编队草稿、回放和音频
-               ├─ ambient.gd  基地尘粒或地图基地光环
-               └─ terrain.gd  战场固定网格与纹理平移
-       ↓ POST /rpc                                ↑ JSON
-runtime/node.exe · rules/bridge.cjs
-  bridge.ts → NativeStore.handle → execute / advance → GameState
-               ├─ commit / flush → 主档、操作前备份
-               └─ view → projection.ts → 完整视图或变更字段
-```
-
-Godot 持有客户端显示所需的 `state`、`info` 和启动目录 `catalog`。规则宿主持有完整 `GameState`，负责时间推进、校验、结算和持久化。客户端没有收到命令收据表，轮询摘要也省略了逐发事件与初末阵容。切勿把界面上的字典序列化为存档。完整战报通过 `report` 操作读取，导出通过 `export` 取得含校验和的封装。
-
-### 启动与退出
-
-1. [game.gd](../../native/scripts/game.gd) 的 `_ready` 先判定测试模式并启动规则进程，让 Node 启动与 Godot 加载基地、资源图、元数据、控件和音频并行。正式档位于 `%APPDATA%/TankStormClassic/saves`。使用 `--smoke` 时改用带进程号的隔离目录，并跳过读写玩家偏好。
-2. 客户端为每次启动生成独立 ready 文件路径和随机访问令牌。服务取得 `session.lock` 后监听 `127.0.0.1` 的随机端口，写入端口和进程号。客户端核对本次子进程号、整数端口及范围后发出 `boot`。缺失、空白或损坏的握手文件均受约 30 秒的启动超时约束。子进程明确报告启动失败时，客户端只清理本次错误文件，保留其他实例的锁。等候 ready 和等候 HTTP 响应分别计时。
-3. `boot`、`import`、`load`、`restore`、`export` 请求超时为 60 秒，其他请求为 12 秒。尚无游戏状态时可在启动页重试。子进程已退出则重新创建，仍存活且已知端口则重发 `boot`，端口未知则继续等候。运行时文件缺失需先恢复随包文件。
-4. Node 每秒检查父进程。正常关闭路径刷新脏数据、释放锁、清理 ready 文件并关闭服务。突然断电、强制结束进程或磁盘故障可能绕过该路径，恢复以可校验的磁盘文件为准。
-
-## 2. 增量 RPC 与重同步
-
-同一客户端使用一个 `HTTPRequest` 串行发送。`use_threads` 开启后，后台线程在渲染帧之间也能推进 HTTP 连接和收发。界面状态、响应合并和下一条指令的发送仍由主线程处理。服务端按接收队列串行调用 [NativeStore.handle](../../native/rules/bridge.ts)。已载入存档后，空闲且队列为空时约每秒发送一次 `tick`。服务按逻辑时间差推进，即使某次轮询延迟，也不按轮询次数发放资源。
-
-| 字段或标识 | 作用域 | 使用约束 |
-| --- | --- | --- |
-| HTTP Bearer 令牌 | 当前本机服务 | 回环访问认证。方法、路径、授权或 Origin 不符合要求会被拒绝 |
-| `command` 请求的 `id` | 当前存档的 `receipts` | 同编号及相同命令序列化内容返回已记录结果，内容冲突报错 |
-| `revision` | 游戏状态 | 记录状态推进，可供调用者检测旧状态。单纯推进也会变化 |
-| `viewToken` | 当前服务最近一次成功生成的视图 | 标识增量所依据的前一份视图。只保留一份基准，不写入存档 |
-| `expectedSaveId` | 操作发起时的档位 | 入队时绑定当前档位，执行前由服务端核对。`boot/tick/list` 可跨档重同步。旧协议省略本字段时仍可调用 |
-| `compactEnemies` | 启动目录传输 | 独立开启守军属性去重，与增量开关无关 |
-
-### 返回和合并规则
-
-- **首次或重同步。** 客户端在请求实际发出时附上当前 `viewToken`，首次为空字符串。服务端 [ViewChannel.encode](../../native/rules/projection.ts) 对令牌为空、令牌失配或存档 ID 改变返回完整 `state` 和 `info`。`boot/load/new/copy/restore/import` 始终重建整份视图。未提供字符串令牌的旧调用者继续收全量，并清空该通道的比较基准。
-- **连续刷新。** 服务端逐个比较两个字典的顶层字段。响应带 `patch: true` 时，只传发生变化的字段。客户端分别执行 `s.merged(data.state, true)` 与 `info.merged(data.info, true)`。每个字段整体替换，例如取消最后一张订单时，新的空 `jobs` 会清除旧工位。若顶层字段本身消失，服务端直接返回全量。数组不按下标拼接。
-- **操作附带数据。** 新令牌随成功响应返回。客户端先还原完整视图，再做完工提示、更新编队和结算展示。`report`、`settlement`、`progress`、`saves` 等只属于当前响应。切档时还会重置导航、调度滚动位置、战报顺序、出战草稿上下文和地图中心。
-- **切档回包丢失。** 客户端清掉旧档排队动作，通过 `list` 请求重新取得活动档。核对期间暂停提交写操作。收到不同的存档编号或需要核对同档恢复时，清理旧草稿和战斗上下文。明确拒绝的导入仍保留当前草稿。若在提交出战时网络请求同步失败，立即解除等待状态，保留同一出战编号用于重试。
-- **中断与业务失败。** HTTP 传输失败或无法解析响应时，客户端清空视图令牌。若服务端已生成响应而客户端未收到，下一次携旧令牌请求同样会触发全量。正常业务错误保留此前成功视图并展示原因。传输超时不能证明写盘失败。需先核对队列、战报或存档列表，尤其是每次会新建独立档的导入操作。重新同步视图只读回结果，不负责重放命令。
-
-### 启动目录
-
-`EnemyProfiles.encode` 在单次 `boot` 内对主线及核心的守军剩余属性按 JSON 内容去重。压缩阵位为 `[属性表下标, slot, count, totalHp]`，属性表位于 `catalog.enemyProfiles`。Godot 的 `_expand_enemies` 逐阵位复制对应字典并写回三项独立数值，随后删除临时表。旧目录没有该表时原样使用。此编码不触及世界守军、出征快照或战报。若扩展阵位专属字段，需同时核对编码与还原，再做全部关卡逐字段比较。
-
-## 3. 派生数据与缓存失效
-
-| 位置 | 复用内容 | 有效期及失效条件 |
-| --- | --- | --- |
-| [power.ts](../../src/core/power.ts)、[attributes.ts](../../src/core/attributes.ts) | 同阶参考攻击、基础能力和无加成单车 | 仅依赖启动时的静态车型表。角色科技、技能、库存和出征状态按当前快照计算 |
-| `NativeStore.view` | 可用编队、单车战力表、工位清单、建设与科研等待时间、通关集合 | 限本次调用。属性分摊和两种自动编队共用同一战力表，所有行军报价共用本次可用编队 |
-| `ArchiveProjection` | `state.reports` 摘要和 `info.archive` 混合列表 | 只复用上一组已冻结报告。数量、顺序、对象身份改变即失效。有世界报告或归队记录时还比较归队日志、行军编号、目标、阶段、货物与世界目标编号、类型、名称、坐标 |
-| `ViewChannel` | 顶层 JSON 比较结果 | 每次用新基准覆盖。报告摘要及档案数组沿用同一对象时可省去序列化比较，其余字段重新比较 |
-| `NativeStore.encode` | 战报数组的 UTF-8 字节 | 最多一份，限 8 MiB。逐项核对报告对象及顺序。超限照常写入，但不保留该份字节。空数组或含未冻结报告走完整 JSON 写入 |
-| 客户端 `report_rows` | 战报列表的编号和顺序 | 进入、刷新和切档重建。绘制时按编号查最新行，忽略已被裁剪的记录。新行待刷新显示，已有行可显示最新归队状态 |
-
-同号报告可能来自不同存档，缓存命中不能只看报告编号。若 [archiveRows](../../src/core/archive.ts) 或 [transportStatus](../../src/core/overview.ts) 新增时间、地形或其他可变依赖，需一并更新 `ArchiveProjection` 的比较字段，验证未切页时归队状态也能变化。战力及资源的数值对照、混编防御来源修正见[数值与战斗核验](balance.md)。
-
-## 4. 存档、事务和兼容路径
-
-### 战报共享的前置条件
-
-[engine.ts](../../src/core/engine.ts) 的 `sealReports` 先执行 `assertState`。通过结构和语义校验的战报被递归冻结，并把对象身份记录在进程内 `WeakSet`。后续校验仍检查报告数组长度、订单、库存和其他可变状态。只有该集合内的报告可以省去逐条重复校验。文件中的字段、相同编号或外部对象上的浅冻结都不能取得这项资格。
-
-`advance` 与 `execute` 使用 `transactionCopy`。可变状态仍深拷贝，战报数组也单独创建，新增报告、排序和裁剪不会改变旧数组。已密封的战报可共享，普通调用者传入的可变战报按存档 JSON 递归复制，保留嵌套对象、数组和可选字段。后续若需修订历史记录，应构造新对象并重新校验。归队状态从独立日志派生，不能原地改写原战报。网页原型继续使用 IndexedDB 的读写事务，原生文件缓存仅由 Node 宿主管理。
-
-### 写入与故障语义
-
-1. 正常命令生成候选状态。宿主校验后先将操作前状态写入 `.backup`，再替换主档，两次写入成功才切换内存状态。重复命令命中收据时，`execute` 返回原状态对象，宿主跳过提交，避免用当前状态覆盖操作前备份。
-2. 每个文件先写同目录临时文件。使用缓存时通过 `writevSync` 依次写入 JSON 前缀、战报字节和其余状态，短写时从未写完的位置继续。完成后同步刷盘、关闭并重命名。多个文件独立替换，若主档写入失败，备份可能已经更新为操作前状态。磁盘仍保存普通 JSON，顶层键顺序可能变化。
-3. 后台推进标记脏数据，距上次刷新约 10 秒后由 `tick` 刷新主档。切档和正常退出也刷新。刚完成同步写盘后，`list(true)` 可复用当前档的内存摘要。独立 `list` 仍从磁盘检查主档和备份。新建或另存时先安装两份文件，随后更新 `active.json`。安装失败只清理本次新建档的文件。
-
-### 读取、迁移和恢复
-
-- **本机旧档。** `read` 解析原 JSON，校验并密封报告，核对文件与档案编号，再按顺序调用 `enableArsenal`、`enableIndustry`、`enableResearch`、`enableCommander` 并复验。`load` 使用当前时间加 `timeOffset` 推进，再写回并激活。已进入队列的订单继续按既有记录交付。
-- **世界与回放。** [enableRenewableWorld](../../src/core/world.ts) 沿用旧迁移规则，保留旧矿耗竭比例，有在途队伍的目标延后迁移。历史战报按已有规则版本及事件读取，旧齐射缺少分发字段时沿用原有分组。旧战报没有归队凭据时显示历史装运记录，不推算成已入库。
-- **恢复。** 主档不可读时尝试同编号备份。两者都不可用时，启动流程保留原文件，尝试其他可用档，无可用档才新建。主动恢复会将操作前备份推进到当前逻辑时间，再替换主档。它无法撤销任意多步操作。
-- **导入。** [parseSave](../../src/core/storage.ts) 先检查 `tankstorm-save` 封装、版本和规范化 JSON 校验和，再验证、补齐合法扩展并复验。导入生成新 UUID、推进并安装独立档。JSON 解析产生新身份，不能沿用其他档的战报校验结果或编码字节。
-
-## 5. 原生绘制、资源与音频
-
-### 按变化重绘
-
-主控仍以 1600 × 900 设计画布进行布局和热点命中。页面、基地面板、按钮状态、输入、悬停、拖动、RPC 返回及提示到期会触发重绘。启动等待与连续战斗保留动态刷新，暂停或战斗收尾后停止持续推进播放器。建设与科研清单继续由原生控件同步。新增依赖时钟的动态元素时，应明确由谁请求下一帧重绘，避免画面停在旧值。
-
-[ambient.gd](../../native/scripts/ambient.gd) 单独绘制基地尘粒或可见的世界地图基地光环。失焦或最小化时停止主动重绘这层。地图缩放、拖动后由主控更新光环中心与可见性。该层没有工位时钟或结算职责。
-
-[科研清单](../../native/scripts/research_list.gd) 继承[建设清单](../../native/scripts/construction_list.gd)的行控件和样式处理，每份清单独立保存行索引及滚动位置。停留在基地调度总览时，每份清单每次同步最多预建一行。若玩家马上打开清单，就同步补齐缺行。可见行按状态版本、待处理请求和字号决定是否刷新，字号未变化时复用已有尺寸。行与按钮样式在清单内共享，单行状态变化应更新该行的文本、颜色和可用性，避免修改所有行共用的样式对象。
-
-### 贴图与战场
-
-- `_asset` 按键复用纹理。图集区域首次使用时根据元数据创建 `AtlasTexture`，车辆轮廓与 UV 首次计算后随元数据保留。基地主图和资源图优先读取。创建规则进程后，`_warm_assets` 即开始逐个后台加载基地分区、世界地图、常用车辆、战斗特效和地形，最多一个在途请求。刚展开建设清单时仍接收在途贴图，最长 0.4 秒暂缓启动下一项预取，离开清单立即恢复。若当前画面提前需要同一资源，会等待该请求完成。其他缺少缓存的资源首次使用时仍可能产生同步加载开销。
-- 纹理按有限的资源目录保留，切页不会逐张驱逐。新增大型图集需复测首次进战耗时和反复切页后的常驻内存。[导出配置](../../native/export_presets.cfg) 排除测试、规则源文件及部分未引用的旧图片。保留源素材，动态拼接的资源名应在独立导出包中核对。
-- [terrain.gd](../../native/scripts/terrain.gd) 在首次准备战场时创建两片地面和三条折带，每条保留原 64 段。五个网格位于主画布后方，着色器通过 `travel` 更新 UV。再次打开报告时更换地形纹理并重绘，专用地形缺失时回退到 `battle_terrain`。切出战场或进入结算时隐藏这些层。
-- 主画布按地面边缘、弹坑、按纵深排序的残骸和车辆、弹道及反馈绘制。弹坑与残骸记录生成时的位置，之后复用 `_ground_displacement`，与纹理平移保持一致。修改地形投影时要同时检查两军方向、折带接缝、弹坑和残骸的位置。
-
-### 回放时间与音效
-
-`_battle_step` 按倍速消耗时间，每个模拟子步最多 25 毫秒。命中时使用事件记录的生命和剩余数量。暂停、倍速、步进和跳过共用该事件流。快进到结算时抑制声音并重建阵亡信息。闪避、未破防、暴击、普通扣血和击毁分别取事件字段，正伤害才追加克制反馈。
-
-启动时加载四系发射、四系命中及通用击毁音效。16 路播放器分为 4 路发射、8 路命中、4 路击毁。火箭同一动作使用一次齐射发射声，逐发安排命中，首个非闪避事件触发一次集束命中音。击毁音最短间隔为 0.12 秒战斗时间。`_sync_battle_audio` 仅在停止、暂停、播放三个状态之间切换时批量设置声道。新发声时单独应用暂停状态。界面点击声首次生成后复用，和战斗声道分开。
-
-## 6. 编译与跨模块验收
-
-[原生构建脚本](../../native/build.mjs) 从 `package.json` 取三段版本号，写入 Godot 项目、Windows 文件版本和产品版本，0.41 起同步玩家说明的版本与日期。构建日按新加坡时区格式化，若提供 `SOURCE_DATE_EPOCH` 则使用该秒级时间戳。规则入口打包为 Node 24 的 CommonJS 文件，运行时复制构建所用的 Node 可执行文件。Godot 4.6.2 检查脚本、导入并导出资源。独立解压核验要从新目录启动，避免开发目录的外置资源掩盖漏包。
-
-| 场景 | 应观察到的结果 | 复核入口 |
-| --- | --- | --- |
-| 丢包、取消最后一项订单、切档、重启 | 将增量还原为全量后逐字段相等，没有上一档的字段、工位或战报 | [RPC 与存档回归](../../tests/rpc-optimization.test.ts) |
-| 复用同一请求编号、导入同号战报、模拟写盘失败 | 收据重试保留操作前备份，导入档独立，写失败后主档和当前内存状态一致 | [原生规则与存档复测](bridge.md) |
-| 工厂、建设、科研和维修 | 当前厂报价与等待位一致，满队或缺料原因就地可见，进入详情后返回原清单位置 | [交互场景](../../native/tests/ux41.gd) |
-| 采集出征、休整及归队 | 草稿预估取运力和矿储较小值，扣除往返及采集期间预估自产占用。战损、消费、升级及其他归队会改变结果，最终以归队收据为准。世界入口直接筛选归队记录 | [交互场景](../../native/tests/ux41.gd)、[数值核验](balance.md) |
-| 首次打开地图、车间、战场，切换环境和倍速 | 首次使用的动态资源可解析，守军阵位还原正确。另在原生画面复核纹理、暂停、重播与声音，不能只依据资源存在性判断 | [资源检查](../../native/tests/render41.gd)、[原生播放器](../../native/scripts/game.gd) |
-
-复测数据和采样限制分别见 [bridge.md](bridge.md) 与 [balance.md](balance.md)。规则进程耗时、客户端帧耗时和玩家点击至反馈的延迟采用不同测量边界，评审时应分别比较。
+性能原始统计、规则回归与核验过程分别见[双进程性能](performance.md)、[数值与战斗](balance.md)和[原生宿主与存档](bridge.md)。[发布时的增补原文](https://github.com/bei-li16/TankStorm/blob/v0.41.0/docs/73-optimization/architecture.md)保留在标签中。后续更正请维护两册 LaTeX 正文及[生成工具](../README-design-docs.md)。

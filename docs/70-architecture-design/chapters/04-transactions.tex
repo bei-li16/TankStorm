@@ -1,27 +1,52 @@
 \chapter{命令、一致性与幂等}
-\section{命令执行链}
+\section{命令从入队到提交}
 \begin{figure}[htbp]\centering
 \begin{tikzpicture}[node distance=5mm,every node/.append style={inner sep=4pt}]
-\node[box,text width=125mm,inner sep=4pt] (a) {接收命令内容、命令ID、时间与可选预期revision};
-\node[box,text width=125mm,inner sep=4pt,below=of a] (b) {检查历史收据与revision；克隆状态，推进至当前时间};
-\node[box,text width=125mm,inner sep=4pt,below=of b] (c) {校验前置、余额、库存和队列；扣费、预约并计算结果};
-\node[box,text width=125mm,inner sep=4pt,below=of c] (d) {排空同刻免费事件；递增revision；写收据；校验状态};
-\node[box,text width=125mm,inner sep=4pt,below=of d] (e) {宿主备份旧值、替换主文件、发布新状态与派生视图};
-\draw[flow](a)--(b);\draw[flow](b)--(c);\draw[flow](c)--(d);\draw[flow](d)--(e);
+\node[box,text width=129mm] (a) {客户端入队时绑定存档，发送时附上最新视图令牌};
+\node[box,text width=129mm,below=of a] (b) {宿主先核对档位及操作权限，领域层按命令编号查收据};
+\node[box,text width=129mm,below=of b] (c) {新命令检查修订号，复制可变数据，推进至目标时刻};
+\node[box,text width=129mm,below=of c] (d) {核对前置、库存、费用与队列，执行并排空同刻事件};
+\node[box,text width=129mm,below=of d] (e) {递增修订号，记录收据，校验候选状态并冻结新增战报};
+\node[box,text width=129mm,below=of e] (f) {写操作前备份，替换主档，再发布新内存状态和视图};
+\draw[flow](a)--(b);\draw[flow](b)--(c);\draw[flow](c)--(d);\draw[flow](d)--(e);\draw[flow](e)--(f);
 \end{tikzpicture}
-\caption{成功写入路径。规则抛错时不发布克隆状态。}
+\caption{原生新命令的成功路径。命中同一收据时从第二步直接返回原结果。}
 \end{figure}
-\code{execute()}先查询\code{receipts[id]}。ID与\code{JSON.stringify(command)}签名相同则返回原结果；相同ID、不同内容则拒绝。新的命令才比较revision、克隆与执行。收据检查早于revision比较，允许一次已经成功的重试取得原结果。
 
-\section{双重串行与revision边界}
-Godot维持一个当前HTTP请求和待发数组，Node再用Promise链串行处理。\code{_command_pending()}区别背景tick与真实操作，避免轮询吞掉点击，也防止按钮待响应期间反复扣费。
+\section{档位、命令编号、修订号与视图令牌}
+\begin{small}\noindent\begin{tabularx}{\linewidth}{@{}P{40mm}Y@{}}
+\toprule 标识 & 核对条件及失败行为\\\midrule
+\code{expectedSaveId} & 取发起操作时的活动档。已提供但不匹配时，在扣费或刷盘前拒绝。\code{boot}、\code{tick}、\code{list} 可用于重同步。\\
+\code{command} 请求的 \code{id} & 在当前档的 \code{receipts} 内查找。命令序列化内容相同则返回旧结果，内容不同则报编号冲突。\\
+\code{expectedRevision} & 新命令才检查。原生宿主调用 \code{execute} 采用当前修订号的默认值。单纯推进也会令修订号变化。\\
+\code{viewToken} & 只决定是否可合并视图差异。令牌失配触发全量响应，不赋予写权限，也不代表先前交易失败。\\
+\bottomrule\end{tabularx}\end{small}
 
-\code{execute}支持\code{expectedRevision}，但原生调用采用当前状态的默认值，主要依靠单宿主、串行和收据；不能视为已开放给远程客户端的CAS协议。网页存储另有可选revision比较。
+客户端以一个 \code{HTTPRequest} 串行发出请求。后台线程推进 HTTP 收发，主线程处理回调、合并状态和发下一项。宿主以 Promise 链串行执行处理函数。等待 \code{tick} 不会吞掉玩家点击，已有写请求时界面会限制重复操作。
+\src{native/scripts/game.gd}{request, _command_pending, _response}
 
-\section{提交、失败和恢复}
-\code{commit()}先将旧内存状态写\code{.backup}，再写新主文件，最后更新\code{this.state}。\code{atomic()}采用临时文件、文件\code{fsync}和rename。主档与备份是两个独立替换，不是多文件原子事务，也未实现目录级\code{fsync}。
+\clearpage
+\section{事务副本与不可变历史}
+\code{advance} 与 \code{execute} 通过 \code{transactionCopy} 创建隔离副本。没有战报时直接深拷贝整个状态。有历史时，深拷贝可变部分，单独建立战报数组。新增、重排和裁剪只影响候选数组。数组内元素能否共享取决于其身份。
 
-规则错误发生在克隆阶段，不改旧状态；磁盘失败则属于另一层：备份可能已成功但主文件替换失败，不能承诺所有文件均未变化。恢复目标是保有可读历史状态。断连时命令可能已提交，重试应复用原ID，避免把重试变成第二笔操作。
+\begin{small}\noindent\begin{tabularx}{\linewidth}{@{}P{39mm}Y@{}}
+\toprule 输入 & 复制与验证规则\\\midrule
+刚从磁盘读取的战报 & 解析产生新对象。先做结构及语义校验，再由 \code{sealReports} 递归冻结对象和子字段，把已验证对象登记进进程内 \code{WeakSet}。\\
+已登记对象 & 可跨事务只读共享。订单、库存等可变状态和战报数组的长度等约束仍需核对。\\
+外部或可变对象 & 未在集合登记时递归复制嵌套对象和数组并保留可选字段。文件标记、相同编号或调用者自行冻结均不能使其跳过领域校验。\\
+\bottomrule\end{tabularx}\end{small}
 
-副本命令返回前已结算，动画只是播放器；战斗重试按原报告ID读取，回放不重发奖励。演习仍推进时间、消耗种子并写报告，不是完全只读。
-\src{src/core/engine.ts}{execute；battleFormation；report}
+归队时新收据会改变运输状态。原战报保持不变，宿主由最新归队日志和行军信息生成展示内容。需要修订快照格式时应生成新对象并重新校验。
+
+\section{失败发生在哪一步}
+\begin{enumerate}
+\item \textbf{规则拒绝。} 费用不足、工位冲突等错误发生在候选副本上。失败时保留旧状态，不替换主档。
+\item \textbf{磁盘异常。} \code{commit} 分两次替换文件。旧内存状态可能已写入备份，而新主文件尚未替换。此时不能把两个文件的操作当作一次共同提交。
+\item \textbf{响应丢失。} 请求可能已经执行。再次使用同一编号和相同命令时，\code{execute} 返回传入的状态对象及旧收据结果，宿主按对象身份跳过 \code{commit}。这样既防止重复扣费，也保住真正的操作前备份。
+\end{enumerate}
+
+\section{切档与重复出战}
+新建、另存、载入、恢复或导入的响应中断时，客户端取消旧队列并请求 \code{list}。核对期间暂停提交相关操作。档位改变或同档恢复时清理旧草稿、导航、战斗上下文、列表顺序和滚动位置。服务端明确拒绝导入时仍保留当前草稿。
+
+若出击请求在本机发送阶段失败，客户端解除待响应状态，保留出击编号供重试。副本重试按收据中的报告编号查找，历史已淘汰时也不会重新战斗。预设载入的重复请求返回原消息，避免再次读取已替换的槽位。导入会创建独立档，超时后应先核对列表。
+\src{src/core/engine.ts}{execute, transactionCopy, sealReports, assertState}

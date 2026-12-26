@@ -1,11 +1,11 @@
 {
-  "documentDate": "2026-10-23",
-  "application": "0.40.0",
-  "commit": "570e6694ba1d13123850502bd0aa5764c2ad1483",
-  "sourceFiles": 40,
-  "testFiles": 42,
-  "tests": 905,
-  "passed": 905,
+  "documentDate": "2026-12-26",
+  "application": "0.41.0",
+  "commit": "f1a52a2db3d6cec7ff56ac9dda62d951062458a0",
+  "sourceFiles": 214,
+  "testFiles": 44,
+  "tests": 916,
+  "passed": 916,
   "failed": 0,
   "units": 28,
   "research": 27,
@@ -14,12 +14,3160 @@
   "coreChapters": 20,
   "coreStages": 320,
   "libraryEntries": 40,
+  "commitDate": "2026-12-26",
+  "groups": [
+    {
+      "group": "规则与客户接口",
+      "files": 29
+    },
+    {
+      "group": "原生宿主与画面脚本",
+      "files": 9
+    },
+    {
+      "group": "Vitest 测试",
+      "files": 44
+    },
+    {
+      "group": "原生测试、工具与固定用例",
+      "files": 52
+    },
+    {
+      "group": "网页原型与资源目录",
+      "files": 10
+    },
+    {
+      "group": "媒体清单、图集与导入参数",
+      "files": 55
+    },
+    {
+      "group": "构建、配置、规则数据与说明",
+      "files": 15
+    }
+  ],
+  "testResults": [
+    {
+      "path": "tests/arsenal.test.ts",
+      "tests": 333,
+      "passed": 333,
+      "status": "passed"
+    },
+    {
+      "path": "tests/balance-v41.test.ts",
+      "tests": 3,
+      "passed": 3,
+      "status": "passed"
+    },
+    {
+      "path": "tests/base-v32.test.ts",
+      "tests": 15,
+      "passed": 15,
+      "status": "passed"
+    },
+    {
+      "path": "tests/battle-round-limit.test.ts",
+      "tests": 9,
+      "passed": 9,
+      "status": "passed"
+    },
+    {
+      "path": "tests/battle-turns.test.ts",
+      "tests": 11,
+      "passed": 11,
+      "status": "passed"
+    },
+    {
+      "path": "tests/campaign-intel-v38.test.ts",
+      "tests": 4,
+      "passed": 4,
+      "status": "passed"
+    },
+    {
+      "path": "tests/chapters-research-v35.test.ts",
+      "tests": 6,
+      "passed": 6,
+      "status": "passed"
+    },
+    {
+      "path": "tests/classic-combat.test.ts",
+      "tests": 8,
+      "passed": 8,
+      "status": "passed"
+    },
+    {
+      "path": "tests/combat-growth-v37.test.ts",
+      "tests": 12,
+      "passed": 12,
+      "status": "passed"
+    },
+    {
+      "path": "tests/combat-v20.test.ts",
+      "tests": 10,
+      "passed": 10,
+      "status": "passed"
+    },
+    {
+      "path": "tests/command-supply-v33.test.ts",
+      "tests": 12,
+      "passed": 12,
+      "status": "passed"
+    },
+    {
+      "path": "tests/core-campaign-v24.test.ts",
+      "tests": 5,
+      "passed": 5,
+      "status": "passed"
+    },
+    {
+      "path": "tests/defense-v39.test.ts",
+      "tests": 8,
+      "passed": 8,
+      "status": "passed"
+    },
+    {
+      "path": "tests/deployment.test.ts",
+      "tests": 13,
+      "passed": 13,
+      "status": "passed"
+    },
+    {
+      "path": "tests/dispatch.test.ts",
+      "tests": 11,
+      "passed": 11,
+      "status": "passed"
+    },
+    {
+      "path": "tests/districts-v28.test.ts",
+      "tests": 6,
+      "passed": 6,
+      "status": "passed"
+    },
+    {
+      "path": "tests/economy-world-v18.test.ts",
+      "tests": 28,
+      "passed": 28,
+      "status": "passed"
+    },
+    {
+      "path": "tests/engine.test.ts",
+      "tests": 53,
+      "passed": 53,
+      "status": "passed"
+    },
+    {
+      "path": "tests/expeditions-v31.test.ts",
+      "tests": 13,
+      "passed": 13,
+      "status": "passed"
+    },
+    {
+      "path": "tests/experience.test.ts",
+      "tests": 9,
+      "passed": 9,
+      "status": "passed"
+    },
+    {
+      "path": "tests/growth-v17.test.ts",
+      "tests": 25,
+      "passed": 25,
+      "status": "passed"
+    },
+    {
+      "path": "tests/industry.test.ts",
+      "tests": 21,
+      "passed": 21,
+      "status": "passed"
+    },
+    {
+      "path": "tests/library-research-v29.test.ts",
+      "tests": 5,
+      "passed": 5,
+      "status": "passed"
+    },
+    {
+      "path": "tests/library.test.ts",
+      "tests": 5,
+      "passed": 5,
+      "status": "passed"
+    },
+    {
+      "path": "tests/logistics-v15.test.ts",
+      "tests": 9,
+      "passed": 9,
+      "status": "passed"
+    },
+    {
+      "path": "tests/materials-v27.test.ts",
+      "tests": 34,
+      "passed": 34,
+      "status": "passed"
+    },
+    {
+      "path": "tests/native.test.ts",
+      "tests": 23,
+      "passed": 23,
+      "status": "passed"
+    },
+    {
+      "path": "tests/operations-v34.test.ts",
+      "tests": 13,
+      "passed": 13,
+      "status": "passed"
+    },
+    {
+      "path": "tests/overview-v25.test.ts",
+      "tests": 2,
+      "passed": 2,
+      "status": "passed"
+    },
+    {
+      "path": "tests/overview.test.ts",
+      "tests": 9,
+      "passed": 9,
+      "status": "passed"
+    },
+    {
+      "path": "tests/pacing-v19.test.ts",
+      "tests": 10,
+      "passed": 10,
+      "status": "passed"
+    },
+    {
+      "path": "tests/planning.test.ts",
+      "tests": 10,
+      "passed": 10,
+      "status": "passed"
+    },
+    {
+      "path": "tests/preset-loading.test.ts",
+      "tests": 12,
+      "passed": 12,
+      "status": "passed"
+    },
+    {
+      "path": "tests/progression-v14.test.ts",
+      "tests": 16,
+      "passed": 16,
+      "status": "passed"
+    },
+    {
+      "path": "tests/research-economy.test.ts",
+      "tests": 41,
+      "passed": 41,
+      "status": "passed"
+    },
+    {
+      "path": "tests/resilience.test.ts",
+      "tests": 21,
+      "passed": 21,
+      "status": "passed"
+    },
+    {
+      "path": "tests/rpc-optimization.test.ts",
+      "tests": 8,
+      "passed": 8,
+      "status": "passed"
+    },
+    {
+      "path": "tests/singleplayer.test.ts",
+      "tests": 7,
+      "passed": 7,
+      "status": "passed"
+    },
+    {
+      "path": "tests/storage.test.ts",
+      "tests": 6,
+      "passed": 6,
+      "status": "passed"
+    },
+    {
+      "path": "tests/tank-targets-v22.test.ts",
+      "tests": 10,
+      "passed": 10,
+      "status": "passed"
+    },
+    {
+      "path": "tests/unlocks-v21.test.ts",
+      "tests": 35,
+      "passed": 35,
+      "status": "passed"
+    },
+    {
+      "path": "tests/vip.test.ts",
+      "tests": 11,
+      "passed": 11,
+      "status": "passed"
+    },
+    {
+      "path": "tests/workshops-v30.test.ts",
+      "tests": 4,
+      "passed": 4,
+      "status": "passed"
+    },
+    {
+      "path": "tests/workstations-v26.test.ts",
+      "tests": 10,
+      "passed": 10,
+      "status": "passed"
+    }
+  ],
   "inventory": [
     {
+      "path": "design/classic-prototype-rules.json",
+      "group": "构建、配置、规则数据与说明",
+      "lines": 1401,
+      "sha256": "3443b517394248a0fb910c79bbb5442b73dab60dbef59abcda219ad028be8097",
+      "symbols": []
+    },
+    {
+      "path": "index.html",
+      "group": "网页原型与资源目录",
+      "lines": 1,
+      "sha256": "a78777edc4f592100a8d998141646dc756f63ae83880d69a90cb1a00c9d5eb1d",
+      "symbols": []
+    },
+    {
+      "path": "native/PLAYER_GUIDE.txt",
+      "group": "构建、配置、规则数据与说明",
+      "lines": 642,
+      "sha256": "7cd3bd77f4cfc824c2818f17278c222baa2558b2c904d9ca2a270e51c3ed426d",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/audio/manifest.json",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 86,
+      "sha256": "d4ea13bf3569d60d01cb26d176c6eb4a67878585ecfbf4823533bdb178f4d8c7",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/audio/rocket_fire.wav.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 24,
+      "sha256": "ecf700287bd8016a9ffe821ec029966b5b9f0be0a37a635979f56cb8e5d009c2",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/audio/rocket_impact.wav.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 24,
+      "sha256": "7417073ea2ec33874575d945aa84f6443829565a4e4efd5e2779718a77db0900",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/audio/spg_fire.wav.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 24,
+      "sha256": "953c12d1e722d078ad1534a78227fd2f9580beec354bdff03185b673e9ff3209",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/audio/spg_impact.wav.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 24,
+      "sha256": "ec7cef9fdee38430104a438075786986aeff4683024f2780a2e21e4cdb10018b",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/audio/tank_destroyer_fire.wav.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 24,
+      "sha256": "707f38cad9daa3db94018aad9442c6186edfcfc649438d625e36c7522dcc1eb2",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/audio/tank_destroyer_impact.wav.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 24,
+      "sha256": "723efdf1a6df419573f12dbe023f2f05f3b422fec8be552542bdbf691a1bd861",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/audio/tank_fire.wav.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 24,
+      "sha256": "2f6958e7dec7dbbbf16316354c02a051d703926982f54a4a75ab23380da98ea6",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/audio/tank_impact.wav.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 24,
+      "sha256": "882c24dcfdb677312e4f8c522fe6eb973b6b3a4d9cd0308c431012b541eed7ed",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/audio/vehicle_destroyed.wav.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 24,
+      "sha256": "e7fffc343a03047689da62a8925627de97a490d09f15402f3fc8730a36bbcf93",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/base.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "6d412ed62a012892708573775517917e7c4f435b73aac9c6a69e13abff7c7ae7",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/battle-sprites.json",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 10326,
+      "sha256": "6ec351f867cc9f455461ac293d804959342b000f2c7b9eaa59588a25f371df8b",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/battle_edges.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "cdb72f509337be56158291a55013d7e20d5056b350d929de962b90a30d8d5002",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/battle_rocket.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "47db291261702b1cb019d1ccc9d9fb23e0876b23d30828d7e48cf19dae3c9058",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/battle_spg.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "5ba0b2e831f8e20c3f3f00ccc1ab0e155c95ce2173470502f954e4aa999b3c8f",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/battle_tank.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "cd5b2929d2748bccbd9671ac8e4c8a6fb8f694774de3d7a80596a5473073193c",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/battle_tank_destroyer.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "cd635b7c53fe3aad8ca1289b70b001dd7a52df5749f2b34412efac7d8a17e21a",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/battle_terrain.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "ec1891a5e6d2fad02a38a9d208fc3d140f5d45070e5615aa9de9f9faacc3ce42",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/battle_wrecks.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "9a35aa4322667ea79263ee872dc725c2c4ac11582e09c31a65927ee4db0dd033",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/battlefield.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "456b5af0b6fa0a8537b878c36174fa0297d356a03afa79e769b82bf5131e42c6",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/combat_fx.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "04ca2720809064e9f064825ba664cbc325652e213df35a8d532247836ae65277",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/destruction_fx.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "91a794bf41957b062d7dc2aaf7a536c1db5d89c7474fe806873c2fc0a757eff2",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/district_command.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "892b0136ac5991c50a3bdcc6bccc2a5d2c8581415a18b5bf388c88177e6ba7b9",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/district_industry.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "8606da92e20c7da02b1619189c79a46c5d722c6085eda3cd574230aa18ac5785",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/district_resources.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "b136939445d5d8e69f2a4242ba4ed5ac889d47b46242481f832525451266db93",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/emblem.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "6eb5202270572477ce6fd962c279744da2f71eef090b94471afd5ccfb63f91d7",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/ground_fortress.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "8c795267f09014dff5acb1d52db87363bd5c3c5ccc26d856fa22bc7a0232c52b",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/ground_industrial.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "dc63018c8cc3cd556a003664a86886a237b0df3bbfd1d0c672715aa2ccc20f96",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/ground_oilfield.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "396d4e1b2c97b84a4b897c359af94012d5228e531183af2b6ffe0126b2deac7a",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/ground_proving.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "6b8b3ae88ee3dabd40ede12cde02413c730d317ee46f6e4f6bda4be22c948a58",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/manifest.json",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 245,
+      "sha256": "0efee79c7b102108438e3410531651d76608581048d285304aa97d4a7134247a",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/march_ground.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "a41dcaad253a7a687232ae839dc08cc5bd376d91e0355bcb0b17edb99664f5f1",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/resources.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "ada8232b27371164c09aabb450b5ba2e25e5ff2870cbf1d45f4a85acf01dcb8f",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/rocket-tiers.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "5294f04f1fecc40440a9d72bbfb7ebbb6fc31e1aa90aeb7b0135f4a46e4a0b86",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/rocket.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "e19098385a96ca4200d8f535990855d272d76c39b6cf77be77f2bfd711ffd9c1",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/rocket_core6.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "2867699a66c7895a447c2440b4b39ea47726a9a7b569f82d37c35d33c32a1ba3",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/rocket_core7.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "64cf7c76802ae8c7c9198644f5109dfbaff3b771f5a2f0da17f60f7b7f8427c8",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/rocket_core7_field.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "4551f5528f73cc5603f2513fe2f65292ecbe7ffcdfa0b37b90261534ce2ebcb3",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/spg-tiers.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "a7a989b849fc99d002e779f7b68091e67c8c74160b82a7555afb76a2e7019efc",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/spg.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "1fc880baf8e8b12cc91382a943de4e85db076dada5ab431416518c4f2c4d9d85",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/spg_core6.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "44fc84ef61cdb5b0b897f43905422fa37c52f6020eccac8319e9c3a4626acfa0",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/spg_core7.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "f4e196e9fbbfbc8db9d8d80db5c610d67b474b9ef6f9d265f2ddce63276c37b1",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/spg_core7_field.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "7a29baf924eb17c2fc28e99b6097dfea02e50c59087879f30919d27dfac5530e",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/sprites.json",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 514,
+      "sha256": "f20f262f921b1ac0ab6e3c53c67686da9ad9085184300c89bac8bc52f7e092b6",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/tank-tiers.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "0773fd2ac5ab5ebbb8e54448b35855b379794387e476fc855ae58d74a7bd312d",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/tank.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "a1feda5abaa9fb5e0681f4b9793682c36ac351876b2eb355c17e6545d2c324e1",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/tank_core6.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "237357c3b47c362d3032dab87845f248c7155cb870b04cb4d6aa13ab75a21fcb",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/tank_core7.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "082d6416f9fe8553dc79e8cf746acc1c07c1db7d10c0309d24dfc3f3ad3d7b0f",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/tank_core7_field.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "8bccf55f50047a9c335ec5fd63a55884f0c476478f314b85ef951325fdc66f87",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/tank_destroyer-tiers.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "87895e486b5cadfd4f5ea5c135b60e9f5b6c03f0f7beda2329514952cee00f40",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/tank_destroyer.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "dcfaef0990496a5d252c76de83fcb64862e807c7ded9e681fc0523bdfb495f55",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/tank_destroyer_core6.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "a579ea01156471ce56e7fa5fd3a42559ef2b05f198b1c71cae8749919a46daa2",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/tank_destroyer_core7.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "37a22e507bb0a377df764ad1caf4c8458b6ac6616ec0d9ed2a48ed76f1914e7a",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/tank_destroyer_core7_field.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "2d36bae9019898407b1fb0b3628d343b30da2e172efc942a36f5c2948a293376",
+      "symbols": []
+    },
+    {
+      "path": "native/assets/worldmap.png.import",
+      "group": "媒体清单、图集与导入参数",
+      "lines": 40,
+      "sha256": "0d8a8d1c3a85faf0a9cc7c96abb43f64251240c4ec42826512f1e913afbccd46",
+      "symbols": []
+    },
+    {
+      "path": "native/bootstrap-godot.py",
+      "group": "构建、配置、规则数据与说明",
+      "lines": 80,
+      "sha256": "ba81c0d9a2770cd70745af9fbde507881c8162b44dd82af0879068398f325bb8",
+      "symbols": [
+        {
+          "name": "RemoteZip",
+          "line": 17
+        },
+        {
+          "name": "main",
+          "line": 47
+        }
+      ]
+    },
+    {
+      "path": "native/build.mjs",
+      "group": "构建、配置、规则数据与说明",
+      "lines": 103,
+      "sha256": "b73ce3c32ff7d30ab9039341da8484502a8dcb56c87b42625fd7796ce2195147",
+      "symbols": [
+        {
+          "name": "syncVersion",
+          "line": 9
+        }
+      ]
+    },
+    {
+      "path": "native/dev.mjs",
+      "group": "构建、配置、规则数据与说明",
+      "lines": 23,
+      "sha256": "f60c5ecb52c6fcf5c5a2c066a5101cf6312ecf67373fe55cbe4bcf01562498c4",
+      "symbols": []
+    },
+    {
+      "path": "native/export_presets.cfg",
+      "group": "构建、配置、规则数据与说明",
+      "lines": 27,
+      "sha256": "d1b2792a8a2d81bb859a9b93035b5add6b366b8f6208295ee1c1f668ccb6547c",
+      "symbols": []
+    },
+    {
+      "path": "native/generate_audio.py",
+      "group": "构建、配置、规则数据与说明",
+      "lines": 112,
+      "sha256": "a2a0633d981f993c8790722e4a5aedfe543ace13d9c184d9b9869a364dc7f921",
+      "symbols": [
+        {
+          "name": "noise",
+          "line": 16
+        },
+        {
+          "name": "layer",
+          "line": 24
+        },
+        {
+          "name": "deposit",
+          "line": 32
+        }
+      ]
+    },
+    {
+      "path": "native/main.tscn",
+      "group": "构建、配置、规则数据与说明",
+      "lines": 12,
+      "sha256": "2886be4362222157f56fbff50b23ddf0978c73ed290a590d0cd7a7999f3ea87e",
+      "symbols": []
+    },
+    {
+      "path": "native/project.godot",
+      "group": "构建、配置、规则数据与说明",
+      "lines": 28,
+      "sha256": "a6a61150430733c8c49764846229891ce8789e43332444039707e697b5d8177c",
+      "symbols": []
+    },
+    {
+      "path": "native/rebalance_materials.mjs",
+      "group": "构建、配置、规则数据与说明",
+      "lines": 72,
+      "sha256": "4e00d5b7e22f70583b7585601fecf6de4a7f6c77709e6fa2a15f6836f0feab37",
+      "symbols": [
+        {
+          "name": "hours",
+          "line": 28
+        }
+      ]
+    },
+    {
+      "path": "native/rules/bridge.ts",
+      "group": "原生宿主与画面脚本",
+      "lines": 984,
+      "sha256": "3c035287f64c9008a93cafd3ab3849762b3b2a2bb78341a073b0e963b3f8ccb1",
+      "symbols": [
+        {
+          "name": "NativeStore",
+          "line": 113
+        },
+        {
+          "name": "NativeStore.requireRoot",
+          "line": 124
+        },
+        {
+          "name": "NativeStore.setRootPassword",
+          "line": 127
+        },
+        {
+          "name": "NativeStore.rootLogin",
+          "line": 136
+        },
+        {
+          "name": "NativeStore.constructor",
+          "line": 155
+        },
+        {
+          "name": "NativeStore.path",
+          "line": 171
+        },
+        {
+          "name": "NativeStore.atomic",
+          "line": 175
+        },
+        {
+          "name": "NativeStore.encode",
+          "line": 202
+        },
+        {
+          "name": "NativeStore.read",
+          "line": 221
+        },
+        {
+          "name": "NativeStore.list",
+          "line": 232
+        },
+        {
+          "name": "NativeStore.activate",
+          "line": 287
+        },
+        {
+          "name": "NativeStore.create",
+          "line": 293
+        },
+        {
+          "name": "NativeStore.install",
+          "line": 298
+        },
+        {
+          "name": "NativeStore.load",
+          "line": 321
+        },
+        {
+          "name": "NativeStore.boot",
+          "line": 340
+        },
+        {
+          "name": "NativeStore.commit",
+          "line": 355
+        },
+        {
+          "name": "NativeStore.tick",
+          "line": 363
+        },
+        {
+          "name": "NativeStore.flush",
+          "line": 370
+        },
+        {
+          "name": "NativeStore.view",
+          "line": 377
+        },
+        {
+          "name": "NativeStore.handle",
+          "line": 660
+        },
+        {
+          "name": "NativeStore.close",
+          "line": 900
+        },
+        {
+          "name": "serve",
+          "line": 910
+        }
+      ]
+    },
+    {
+      "path": "native/rules/projection.ts",
+      "group": "原生宿主与画面脚本",
+      "lines": 128,
+      "sha256": "23a70ead4e09f899faad6fdc092ccbe404a24ad75d4efa424d09725ca8c54d22",
+      "symbols": [
+        {
+          "name": "compare",
+          "line": 12
+        },
+        {
+          "name": "ViewChannel",
+          "line": 27
+        },
+        {
+          "name": "ViewChannel.encode",
+          "line": 36
+        },
+        {
+          "name": "projectHistory",
+          "line": 63
+        },
+        {
+          "name": "ArchiveProjection",
+          "line": 78
+        },
+        {
+          "name": "ArchiveProjection.project",
+          "line": 84
+        },
+        {
+          "name": "EnemyProfiles",
+          "line": 113
+        },
+        {
+          "name": "EnemyProfiles.encode",
+          "line": 116
+        }
+      ]
+    },
+    {
+      "path": "native/scripts/ambient.gd",
+      "group": "原生宿主与画面脚本",
+      "lines": 20,
+      "sha256": "b4d9539c7b107328088f8dfa23be5ecc1916052484ba7f01f5168ef8b99ff95a",
+      "symbols": [
+        {
+          "name": "_process",
+          "line": 8
+        },
+        {
+          "name": "_draw",
+          "line": 12
+        }
+      ]
+    },
+    {
+      "path": "native/scripts/construction_list.gd",
+      "group": "原生宿主与画面脚本",
+      "lines": 162,
+      "sha256": "f59a9594ffb3a9e9a0190947eb5d05c8ef50e3657d39615c4c98ffb4e6591e5e",
+      "symbols": [
+        {
+          "name": "_ready",
+          "line": 12
+        },
+        {
+          "name": "_label",
+          "line": 41
+        },
+        {
+          "name": "_button",
+          "line": 50
+        },
+        {
+          "name": "_add_row",
+          "line": 64
+        },
+        {
+          "name": "_compact_cost",
+          "line": 100
+        },
+        {
+          "name": "_row_scale",
+          "line": 109
+        },
+        {
+          "name": "_prepare",
+          "line": 120
+        },
+        {
+          "name": "sync",
+          "line": 125
+        }
+      ]
+    },
+    {
+      "path": "native/scripts/game.gd",
+      "group": "原生宿主与画面脚本",
+      "lines": 9982,
+      "sha256": "9567bf463d67f4bc560eb8c21a6933d011baff46963c80408033fb6ca38be2ae",
+      "symbols": [
+        {
+          "name": "_ready",
+          "line": 203
+        },
+        {
+          "name": "_warm_assets",
+          "line": 268
+        },
+        {
+          "name": "_exit_tree",
+          "line": 286
+        },
+        {
+          "name": "_asset",
+          "line": 294
+        },
+        {
+          "name": "_start_runtime",
+          "line": 313
+        },
+        {
+          "name": "_setup_dialogs",
+          "line": 332
+        },
+        {
+          "name": "_confirm",
+          "line": 428
+        },
+        {
+          "name": "_confirm_action",
+          "line": 439
+        },
+        {
+          "name": "_cancel_action",
+          "line": 448
+        },
+        {
+          "name": "_switch_request",
+          "line": 452
+        },
+        {
+          "name": "_details",
+          "line": 461
+        },
+        {
+          "name": "_cost_text",
+          "line": 474
+        },
+        {
+          "name": "_process",
+          "line": 481
+        },
+        {
+          "name": "_expand_enemies",
+          "line": 519
+        },
+        {
+          "name": "request",
+          "line": 533
+        },
+        {
+          "name": "_command_pending",
+          "line": 562
+        },
+        {
+          "name": "command",
+          "line": 566
+        },
+        {
+          "name": "_response",
+          "line": 569
+        },
+        {
+          "name": "toast_message",
+          "line": 693
+        },
+        {
+          "name": "_gui_input",
+          "line": 698
+        },
+        {
+          "name": "_unhandled_key_input",
+          "line": 745
+        },
+        {
+          "name": "_go_back",
+          "line": 793
+        },
+        {
+          "name": "_return_button",
+          "line": 810
+        },
+        {
+          "name": "_navigate",
+          "line": 815
+        },
+        {
+          "name": "_action",
+          "line": 878
+        },
+        {
+          "name": "_text_prompt",
+          "line": 1199
+        },
+        {
+          "name": "_text_confirmed",
+          "line": 1219
+        },
+        {
+          "name": "_map_clamp",
+          "line": 1254
+        },
+        {
+          "name": "_map_zoom",
+          "line": 1258
+        },
+        {
+          "name": "_locate_coordinates",
+          "line": 1262
+        },
+        {
+          "name": "_map_point",
+          "line": 1281
+        },
+        {
+          "name": "_file_selected",
+          "line": 1284
+        },
+        {
+          "name": "_toggle_fullscreen",
+          "line": 1296
+        },
+        {
+          "name": "_show_preset_load",
+          "line": 1299
+        },
+        {
+          "name": "_begin_deployment",
+          "line": 1312
+        },
+        {
+          "name": "_deployment_problem",
+          "line": 1329
+        },
+        {
+          "name": "_confirm_deployment",
+          "line": 1344
+        },
+        {
+          "name": "_free_for_slot",
+          "line": 1358
+        },
+        {
+          "name": "_assign",
+          "line": 1365
+        },
+        {
+          "name": "_unit_id",
+          "line": 1373
+        },
+        {
+          "name": "_set_quantity",
+          "line": 1376
+        },
+        {
+          "name": "_validate_repair_quantity",
+          "line": 1380
+        },
+        {
+          "name": "_sound",
+          "line": 1386
+        },
+        {
+          "name": "_setup_library",
+          "line": 1409
+        },
+        {
+          "name": "_library_entries",
+          "line": 1443
+        },
+        {
+          "name": "_library_entry",
+          "line": 1446
+        },
+        {
+          "name": "_library_filtered",
+          "line": 1451
+        },
+        {
+          "name": "_library_remember",
+          "line": 1466
+        },
+        {
+          "name": "_library_choose",
+          "line": 1470
+        },
+        {
+          "name": "_library_filter_changed",
+          "line": 1478
+        },
+        {
+          "name": "_library_restore",
+          "line": 1485
+        },
+        {
+          "name": "_library_sync",
+          "line": 1492
+        },
+        {
+          "name": "_library_action",
+          "line": 1518
+        },
+        {
+          "name": "_draw_library",
+          "line": 1551
+        },
+        {
+          "name": "_draw",
+          "line": 1593
+        },
+        {
+          "name": "_modal_open",
+          "line": 1670
+        },
+        {
+          "name": "_fit_text",
+          "line": 1673
+        },
+        {
+          "name": "_text",
+          "line": 1683
+        },
+        {
+          "name": "_small",
+          "line": 1687
+        },
+        {
+          "name": "_panel",
+          "line": 1690
+        },
+        {
+          "name": "_button",
+          "line": 1697
+        },
+        {
+          "name": "_hit",
+          "line": 1714
+        },
+        {
+          "name": "_image",
+          "line": 1717
+        },
+        {
+          "name": "_cover",
+          "line": 1735
+        },
+        {
+          "name": "_icon",
+          "line": 1742
+        },
+        {
+          "name": "_bar",
+          "line": 1750
+        },
+        {
+          "name": "_stock_bar",
+          "line": 1755
+        },
+        {
+          "name": "_amount",
+          "line": 1765
+        },
+        {
+          "name": "_time",
+          "line": 1768
+        },
+        {
+          "name": "_resource_color",
+          "line": 1775
+        },
+        {
+          "name": "_cost",
+          "line": 1778
+        },
+        {
+          "name": "_title",
+          "line": 1788
+        },
+        {
+          "name": "_loading",
+          "line": 1793
+        },
+        {
+          "name": "_header",
+          "line": 1805
+        },
+        {
+          "name": "_navbar",
+          "line": 1826
+        },
+        {
+          "name": "_draw_base",
+          "line": 1845
+        },
+        {
+          "name": "_find_job",
+          "line": 1918
+        },
+        {
+          "name": "_job",
+          "line": 1924
+        },
+        {
+          "name": "_draw_job_card",
+          "line": 1933
+        },
+        {
+          "name": "_draw_queues",
+          "line": 1953
+        },
+        {
+          "name": "_dispatch_groups",
+          "line": 1990
+        },
+        {
+          "name": "_dispatch_station",
+          "line": 1993
+        },
+        {
+          "name": "_dispatch_text",
+          "line": 1998
+        },
+        {
+          "name": "_dispatch_wait_label",
+          "line": 2007
+        },
+        {
+          "name": "_draw_dispatch_station",
+          "line": 2012
+        },
+        {
+          "name": "_draw_base_dispatch",
+          "line": 2039
+        },
+        {
+          "name": "_dispatch_destination",
+          "line": 2046
+        },
+        {
+          "name": "_dispatch_project",
+          "line": 2055
+        },
+        {
+          "name": "_draw_dispatch_job",
+          "line": 2075
+        },
+        {
+          "name": "_draw_dispatch_march",
+          "line": 2088
+        },
+        {
+          "name": "_draw_vip",
+          "line": 2098
+        },
+        {
+          "name": "_draw_sprite_polygon",
+          "line": 2142
+        },
+        {
+          "name": "_unit_recipe",
+          "line": 2158
+        },
+        {
+          "name": "_draw_factory",
+          "line": 2175
+        },
+        {
+          "name": "_factory_quote",
+          "line": 2268
+        },
+        {
+          "name": "_facility_job",
+          "line": 2271
+        },
+        {
+          "name": "_draw_industry",
+          "line": 2280
+        },
+        {
+          "name": "_draw_repair",
+          "line": 2283
+        },
+        {
+          "name": "_formation_tactics",
+          "line": 2346
+        },
+        {
+          "name": "_draw_army",
+          "line": 2352
+        },
+        {
+          "name": "_affordable",
+          "line": 2482
+        },
+        {
+          "name": "_core_texture",
+          "line": 2488
+        },
+        {
+          "name": "_core_icon",
+          "line": 2491
+        },
+        {
+          "name": "_item_icon",
+          "line": 2499
+        },
+        {
+          "name": "_inventory_entries",
+          "line": 2507
+        },
+        {
+          "name": "_draw_inventory",
+          "line": 2519
+        },
+        {
+          "name": "_inventory_details",
+          "line": 2562
+        },
+        {
+          "name": "_settlement_rewards",
+          "line": 2591
+        },
+        {
+          "name": "_cargo_label",
+          "line": 2608
+        },
+        {
+          "name": "_draw_settlement",
+          "line": 2611
+        },
+        {
+          "name": "_next_battle_target",
+          "line": 2677
+        },
+        {
+          "name": "_reward_icon",
+          "line": 2688
+        },
+        {
+          "name": "_effective_time",
+          "line": 2710
+        },
+        {
+          "name": "_eta",
+          "line": 2713
+        },
+        {
+          "name": "_tech_rect",
+          "line": 2716
+        },
+        {
+          "name": "_draw_research",
+          "line": 2719
+        },
+        {
+          "name": "_chapter_pager",
+          "line": 2798
+        },
+        {
+          "name": "_world_enemy_attributes",
+          "line": 2803
+        },
+        {
+          "name": "_research_gain_text",
+          "line": 2807
+        },
+        {
+          "name": "_flat_defense",
+          "line": 2814
+        },
+        {
+          "name": "_damage_reduction",
+          "line": 2817
+        },
+        {
+          "name": "_enemy_attribute_text",
+          "line": 2821
+        },
+        {
+          "name": "_enemy_attributes",
+          "line": 2856
+        },
+        {
+          "name": "_draw_campaign",
+          "line": 2859
+        },
+        {
+          "name": "_draw_dungeons",
+          "line": 2913
+        },
+        {
+          "name": "_core_route_details",
+          "line": 2964
+        },
+        {
+          "name": "_mini_formation",
+          "line": 2979
+        },
+        {
+          "name": "_site",
+          "line": 2989
+        },
+        {
+          "name": "_gather_estimate",
+          "line": 2995
+        },
+        {
+          "name": "_map_badge",
+          "line": 3017
+        },
+        {
+          "name": "_draw_world",
+          "line": 3033
+        },
+        {
+          "name": "_draw_commander",
+          "line": 3183
+        },
+        {
+          "name": "_draw_reports",
+          "line": 3215
+        },
+        {
+          "name": "_draw_settings",
+          "line": 3281
+        },
+        {
+          "name": "open_report",
+          "line": 3333
+        },
+        {
+          "name": "_battle_step",
+          "line": 3364
+        },
+        {
+          "name": "_play_hit",
+          "line": 3386
+        },
+        {
+          "name": "_same_battle_action",
+          "line": 3415
+        },
+        {
+          "name": "_next_same_action",
+          "line": 3420
+        },
+        {
+          "name": "_next_fire_interval",
+          "line": 3423
+        },
+        {
+          "name": "_hit_number_style",
+          "line": 3431
+        },
+        {
+          "name": "_apply_hit",
+          "line": 3437
+        },
+        {
+          "name": "_ground_displacement",
+          "line": 3464
+        },
+        {
+          "name": "_crater_position",
+          "line": 3467
+        },
+        {
+          "name": "_draw_battle_craters",
+          "line": 3470
+        },
+        {
+          "name": "_alive_position",
+          "line": 3489
+        },
+        {
+          "name": "_unit_position",
+          "line": 3493
+        },
+        {
+          "name": "_battle_end_time",
+          "line": 3499
+        },
+        {
+          "name": "_seek_battle_end",
+          "line": 3505
+        },
+        {
+          "name": "_volley_class",
+          "line": 3519
+        },
+        {
+          "name": "_battle_sound",
+          "line": 3525
+        },
+        {
+          "name": "_stop_battle_audio",
+          "line": 3546
+        },
+        {
+          "name": "_sync_battle_audio",
+          "line": 3550
+        },
+        {
+          "name": "_battle_pose",
+          "line": 3560
+        },
+        {
+          "name": "_shot_point",
+          "line": 3580
+        },
+        {
+          "name": "_shot_trail",
+          "line": 3609
+        },
+        {
+          "name": "_fold_y",
+          "line": 3624
+        },
+        {
+          "name": "_scroll_ground",
+          "line": 3627
+        },
+        {
+          "name": "_prepare_ground",
+          "line": 3632
+        },
+        {
+          "name": "_battle_ground",
+          "line": 3643
+        },
+        {
+          "name": "_fold_edge",
+          "line": 3648
+        },
+        {
+          "name": "_effect",
+          "line": 3651
+        },
+        {
+          "name": "_battle_position",
+          "line": 3657
+        },
+        {
+          "name": "_battle_width",
+          "line": 3663
+        },
+        {
+          "name": "_battle_done",
+          "line": 3666
+        },
+        {
+          "name": "_draw_battle_vehicle",
+          "line": 3672
+        },
+        {
+          "name": "_draw_battle_label",
+          "line": 3694
+        },
+        {
+          "name": "_wreck_in_view",
+          "line": 3714
+        },
+        {
+          "name": "_destruction_frame",
+          "line": 3718
+        },
+        {
+          "name": "_draw_wreck",
+          "line": 3724
+        },
+        {
+          "name": "_draw_destructions",
+          "line": 3740
+        },
+        {
+          "name": "_draw_volley",
+          "line": 3764
+        },
+        {
+          "name": "_draw_shot",
+          "line": 3770
+        },
+        {
+          "name": "_battle_actor_label",
+          "line": 3840
+        },
+        {
+          "name": "_battle_round_label",
+          "line": 3848
+        },
+        {
+          "name": "_battle_header",
+          "line": 3853
+        },
+        {
+          "name": "_draw_battle",
+          "line": 3878
+        },
+        {
+          "name": "_unit_guide",
+          "line": 3939
+        },
+        {
+          "name": "_report_details",
+          "line": 3962
+        },
+        {
+          "name": "_smoke_test",
+          "line": 4014
+        },
+        {
+          "name": "_battle_preview",
+          "line": 4562
+        },
+        {
+          "name": "_battle_scene_qa",
+          "line": 4578
+        },
+        {
+          "name": "_v07_qa",
+          "line": 4656
+        },
+        {
+          "name": "_dispatch_qa_click",
+          "line": 4756
+        },
+        {
+          "name": "_core_chapters_qa",
+          "line": 4770
+        },
+        {
+          "name": "_dispatch_qa",
+          "line": 4866
+        },
+        {
+          "name": "_qa_capture",
+          "line": 5000
+        },
+        {
+          "name": "_v08_qa",
+          "line": 5007
+        },
+        {
+          "name": "_v06_qa",
+          "line": 5085
+        },
+        {
+          "name": "_v09_qa",
+          "line": 5196
+        },
+        {
+          "name": "_v091_qa",
+          "line": 5238
+        },
+        {
+          "name": "_settled",
+          "line": 5330
+        },
+        {
+          "name": "_qa_drain_jobs",
+          "line": 5336
+        },
+        {
+          "name": "_v10_qa",
+          "line": 5344
+        },
+        {
+          "name": "_v11_qa",
+          "line": 5452
+        },
+        {
+          "name": "_apply_field_theme",
+          "line": 5586
+        },
+        {
+          "name": "_save_preferences",
+          "line": 5607
+        },
+        {
+          "name": "_experience_action",
+          "line": 5616
+        },
+        {
+          "name": "_missing_resources",
+          "line": 5807
+        },
+        {
+          "name": "_disabled_reason",
+          "line": 5814
+        },
+        {
+          "name": "_disabled_help",
+          "line": 5867
+        },
+        {
+          "name": "_notify_progress",
+          "line": 5882
+        },
+        {
+          "name": "_draw_rest_report",
+          "line": 5893
+        },
+        {
+          "name": "_expedition_history",
+          "line": 5940
+        },
+        {
+          "name": "_upgrade_benefits",
+          "line": 5962
+        },
+        {
+          "name": "_refit_details",
+          "line": 5986
+        },
+        {
+          "name": "_battle_advice",
+          "line": 5995
+        },
+        {
+          "name": "_step_action",
+          "line": 6001
+        },
+        {
+          "name": "_same_turn",
+          "line": 6013
+        },
+        {
+          "name": "_reserve_entries",
+          "line": 6019
+        },
+        {
+          "name": "_pattern_name",
+          "line": 6026
+        },
+        {
+          "name": "_counter_label",
+          "line": 6029
+        },
+        {
+          "name": "_draw_replacement",
+          "line": 6035
+        },
+        {
+          "name": "_compare_details",
+          "line": 6053
+        },
+        {
+          "name": "_draw_doctrine",
+          "line": 6073
+        },
+        {
+          "name": "_begin_world_deployment",
+          "line": 6100
+        },
+        {
+          "name": "_map_matches",
+          "line": 6114
+        },
+        {
+          "name": "_battle_environment",
+          "line": 6124
+        },
+        {
+          "name": "_resolve_battle_environment",
+          "line": 6127
+        },
+        {
+          "name": "_draw_environment_border",
+          "line": 6138
+        },
+        {
+          "name": "_v12_qa",
+          "line": 6153
+        },
+        {
+          "name": "_progress_details",
+          "line": 6287
+        },
+        {
+          "name": "_snapshot_reports",
+          "line": 6298
+        },
+        {
+          "name": "_filtered_reports",
+          "line": 6303
+        },
+        {
+          "name": "_rest_preview_text",
+          "line": 6319
+        },
+        {
+          "name": "_show_core_budget",
+          "line": 6330
+        },
+        {
+          "name": "_draw_objectives",
+          "line": 6342
+        },
+        {
+          "name": "_draw_presets",
+          "line": 6364
+        },
+        {
+          "name": "_draw_intel",
+          "line": 6383
+        },
+        {
+          "name": "_scout_details",
+          "line": 6422
+        },
+        {
+          "name": "_formation_power",
+          "line": 6444
+        },
+        {
+          "name": "_power_details",
+          "line": 6450
+        },
+        {
+          "name": "_counter_details",
+          "line": 6453
+        },
+        {
+          "name": "_draw_command_training",
+          "line": 6462
+        },
+        {
+          "name": "_draw_leadership_history",
+          "line": 6508
+        },
+        {
+          "name": "_leadership_record_details",
+          "line": 6534
+        },
+        {
+          "name": "_repair_all_ready",
+          "line": 6545
+        },
+        {
+          "name": "_repair_all_button",
+          "line": 6548
+        },
+        {
+          "name": "_repair_material_text",
+          "line": 6551
+        },
+        {
+          "name": "_draw_attributes",
+          "line": 6555
+        },
+        {
+          "name": "_v21_qa",
+          "line": 6601
+        },
+        {
+          "name": "_experience25_qa",
+          "line": 6689
+        },
+        {
+          "name": "_round_hud_qa",
+          "line": 6794
+        },
+        {
+          "name": "_indirect_fire_qa",
+          "line": 6856
+        },
+        {
+          "name": "_rocket_live_failure",
+          "line": 6889
+        },
+        {
+          "name": "_rocket_live_qa",
+          "line": 6894
+        },
+        {
+          "name": "_rocket_salvo_check",
+          "line": 6944
+        },
+        {
+          "name": "_combat_qa",
+          "line": 6971
+        },
+        {
+          "name": "_v19_qa",
+          "line": 7142
+        },
+        {
+          "name": "_v18_qa",
+          "line": 7272
+        },
+        {
+          "name": "_v17_qa",
+          "line": 7360
+        },
+        {
+          "name": "_v16_qa",
+          "line": 7449
+        },
+        {
+          "name": "_v15_qa",
+          "line": 7578
+        },
+        {
+          "name": "_v14_qa",
+          "line": 7679
+        },
+        {
+          "name": "_v13_qa",
+          "line": 7790
+        },
+        {
+          "name": "_district_action",
+          "line": 7925
+        },
+        {
+          "name": "_construction_block",
+          "line": 7982
+        },
+        {
+          "name": "_upgrade_progress",
+          "line": 7985
+        },
+        {
+          "name": "_construction_card",
+          "line": 7992
+        },
+        {
+          "name": "_draw_base_construction",
+          "line": 8011
+        },
+        {
+          "name": "_draw_base_research",
+          "line": 8017
+        },
+        {
+          "name": "_draw_resource_zone",
+          "line": 8023
+        },
+        {
+          "name": "_dispatch_quote",
+          "line": 8026
+        },
+        {
+          "name": "_validate_dispatch_repair",
+          "line": 8030
+        },
+        {
+          "name": "_dispatch_submit_block",
+          "line": 8037
+        },
+        {
+          "name": "_research_job_button",
+          "line": 8050
+        },
+        {
+          "name": "_draw_dispatch_arrange",
+          "line": 8058
+        },
+        {
+          "name": "_draw_prestige",
+          "line": 8106
+        },
+        {
+          "name": "_workstations26_qa",
+          "line": 8134
+        },
+        {
+          "name": "_materials27_fail",
+          "line": 8341
+        },
+        {
+          "name": "_materials27_qa",
+          "line": 8345
+        },
+        {
+          "name": "_presets271_fail",
+          "line": 8433
+        },
+        {
+          "name": "_presets271_qa",
+          "line": 8437
+        },
+        {
+          "name": "_scene_pin",
+          "line": 8503
+        },
+        {
+          "name": "_draw_district_scene",
+          "line": 8518
+        },
+        {
+          "name": "_draw_district_facility",
+          "line": 8547
+        },
+        {
+          "name": "_protection_details",
+          "line": 8604
+        },
+        {
+          "name": "_library29_fail",
+          "line": 8614
+        },
+        {
+          "name": "_library29_qa",
+          "line": 8618
+        },
+        {
+          "name": "_districts28_fail",
+          "line": 8743
+        },
+        {
+          "name": "_districts28_qa",
+          "line": 8747
+        },
+        {
+          "name": "_workshops30_fail",
+          "line": 8827
+        },
+        {
+          "name": "_workshops30_qa",
+          "line": 8831
+        },
+        {
+          "name": "_archive_type_label",
+          "line": 8935
+        },
+        {
+          "name": "_wallet_total",
+          "line": 8939
+        },
+        {
+          "name": "_return_receipt",
+          "line": 8944
+        },
+        {
+          "name": "_expeditions31_qa",
+          "line": 8954
+        },
+        {
+          "name": "_base32_check",
+          "line": 9049
+        },
+        {
+          "name": "_base32_mouse",
+          "line": 9053
+        },
+        {
+          "name": "_base32_qa",
+          "line": 9067
+        },
+        {
+          "name": "_command33_check",
+          "line": 9188
+        },
+        {
+          "name": "_command33_qa",
+          "line": 9192
+        },
+        {
+          "name": "_operations34_check",
+          "line": 9275
+        },
+        {
+          "name": "_operations34_mouse",
+          "line": 9279
+        },
+        {
+          "name": "_operations34_wheel",
+          "line": 9294
+        },
+        {
+          "name": "_operations34_qa",
+          "line": 9306
+        },
+        {
+          "name": "_research35_check",
+          "line": 9404
+        },
+        {
+          "name": "_research35_qa",
+          "line": 9408
+        },
+        {
+          "name": "_combat37_check",
+          "line": 9522
+        },
+        {
+          "name": "_combat37_qa",
+          "line": 9526
+        },
+        {
+          "name": "_research36_check",
+          "line": 9660
+        },
+        {
+          "name": "_research36_seek",
+          "line": 9664
+        },
+        {
+          "name": "_research36_qa",
+          "line": 9677
+        },
+        {
+          "name": "_campaign38_check",
+          "line": 9805
+        },
+        {
+          "name": "_campaign38_qa",
+          "line": 9809
+        },
+        {
+          "name": "_defense39_qa",
+          "line": 9927
+        }
+      ]
+    },
+    {
+      "path": "native/scripts/quantity_format.gd",
+      "group": "原生宿主与画面脚本",
+      "lines": 24,
+      "sha256": "239460e22c0ad840bba9c6243441f8d9aaee0d6f8f17fd3c6360c12ceeff1ec7",
+      "symbols": [
+        {
+          "name": "compact",
+          "line": 3
+        },
+        {
+          "name": "exact",
+          "line": 17
+        }
+      ]
+    },
+    {
+      "path": "native/scripts/research_list.gd",
+      "group": "原生宿主与画面脚本",
+      "lines": 55,
+      "sha256": "ee593088757b137eb640e73d24f922ab01b59d3cf3efef916171de25f7603e47",
+      "symbols": [
+        {
+          "name": "_add_row",
+          "line": 4
+        },
+        {
+          "name": "sync",
+          "line": 11
+        }
+      ]
+    },
+    {
+      "path": "native/scripts/rest_summary.gd",
+      "group": "原生宿主与画面脚本",
+      "lines": 140,
+      "sha256": "c64c2441b698e5f38dcf9344e674bd833974d713dc28c09e868ef5659d804400",
+      "symbols": [
+        {
+          "name": "_ready",
+          "line": 10
+        },
+        {
+          "name": "_label",
+          "line": 47
+        },
+        {
+          "name": "_input",
+          "line": 57
+        },
+        {
+          "name": "show_summary",
+          "line": 66
+        },
+        {
+          "name": "_fit_panel",
+          "line": 128
+        }
+      ]
+    },
+    {
+      "path": "native/scripts/terrain.gd",
+      "group": "原生宿主与画面脚本",
+      "lines": 60,
+      "sha256": "15c260c4cd614f56b1971b0b5ceedd53884ede66d654b5e3a4dd970d0ed5121f",
+      "symbols": [
+        {
+          "name": "_make",
+          "line": 9
+        },
+        {
+          "name": "_init",
+          "line": 28
+        },
+        {
+          "name": "layer",
+          "line": 50
+        }
+      ]
+    },
+    {
+      "path": "native/start.mjs",
+      "group": "构建、配置、规则数据与说明",
+      "lines": 10,
+      "sha256": "31b2ac97621a22139e6ed95c15654a7c554fdef6bff2005fbabeda22be01211e",
+      "symbols": []
+    },
+    {
+      "path": "native/tests/aim.gd",
+      "group": "原生测试、工具与固定用例",
+      "lines": 32,
+      "sha256": "ee77d909f1bf82e6f53ce0af842b60405965ec01b8234c36fb729d3e0d2f3b8a",
+      "symbols": [
+        {
+          "name": "_initialize",
+          "line": 3
+        }
+      ]
+    },
+    {
+      "path": "native/tests/audio_exit41.gd",
+      "group": "原生测试、工具与固定用例",
+      "lines": 40,
+      "sha256": "bad161939e6a4a51ffbc7d0c0f8f33015499ea8793f29418ba90a590adcdf336",
+      "symbols": [
+        {
+          "name": "_initialize",
+          "line": 5
+        },
+        {
+          "name": "_run_test",
+          "line": 8
+        }
+      ]
+    },
+    {
+      "path": "native/tests/balance.mjs",
+      "group": "原生测试、工具与固定用例",
+      "lines": 358,
+      "sha256": "f71007417061f6233c29f0d0efa3c1d57c89c16415eecf0c7ce381e407b58257",
+      "symbols": [
+        {
+          "name": "round",
+          "line": 78
+        },
+        {
+          "name": "hash",
+          "line": 80
+        },
+        {
+          "name": "player",
+          "line": 82
+        },
+        {
+          "name": "tierAt",
+          "line": 95
+        },
+        {
+          "name": "economy",
+          "line": 96
+        },
+        {
+          "name": "squad",
+          "line": 184
+        },
+        {
+          "name": "expedition",
+          "line": 186
+        },
+        {
+          "name": "tactic",
+          "line": 253
+        },
+        {
+          "name": "simulateSeries",
+          "line": 254
+        }
+      ]
+    },
+    {
+      "path": "native/tests/base32.mjs",
+      "group": "原生测试、工具与固定用例",
+      "lines": 49,
+      "sha256": "c43c233b0964da60d1e0446144449ba8950a17b0972a5b61252205d70f6028a1",
+      "symbols": [
+        {
+          "name": "main",
+          "line": 17
+        }
+      ]
+    },
+    {
+      "path": "native/tests/campaign38.mjs",
+      "group": "原生测试、工具与固定用例",
+      "lines": 51,
+      "sha256": "cc3dc85503d9cbdd0877abb560f68cd4a6b7fe72f1902b7bd23060983adfc3bf",
+      "symbols": [
+        {
+          "name": "main",
+          "line": 15
+        }
+      ]
+    },
+    {
+      "path": "native/tests/combat20.mjs",
+      "group": "原生测试、工具与固定用例",
+      "lines": 80,
+      "sha256": "78659523816cb5a7427057f06c492ec0cc45673bab7bb3a671b8874d9d66a8bb",
+      "symbols": []
+    },
+    {
+      "path": "native/tests/combat37.mjs",
+      "group": "原生测试、工具与固定用例",
+      "lines": 51,
+      "sha256": "502f08e1483028115edce1480de6518e100d5bf57cd95302c4b6f11b78006db3",
+      "symbols": [
+        {
+          "name": "main",
+          "line": 15
+        }
+      ]
+    },
+    {
+      "path": "native/tests/command33.mjs",
+      "group": "原生测试、工具与固定用例",
+      "lines": 52,
+      "sha256": "acfdacb7677e34e0ba6e3ef013cea7af936501fed7e1a3cf13106b40f1c8c32b",
+      "symbols": [
+        {
+          "name": "main",
+          "line": 17
+        }
+      ]
+    },
+    {
+      "path": "native/tests/core24.mjs",
+      "group": "原生测试、工具与固定用例",
+      "lines": 73,
+      "sha256": "1a1dc54df801ab89ae9aea08de3e4b77a595e5bc406e926657be526d5aeb1d9f",
+      "symbols": [
+        {
+          "name": "main",
+          "line": 20
+        }
+      ]
+    },
+    {
+      "path": "native/tests/defense39.mjs",
+      "group": "原生测试、工具与固定用例",
+      "lines": 51,
+      "sha256": "eecd6d1f657f0257d9516dc9b408dd486da53f14229c9e752849dabc5dc724cd",
+      "symbols": [
+        {
+          "name": "main",
+          "line": 15
+        }
+      ]
+    },
+    {
+      "path": "native/tests/dispatch23.mjs",
+      "group": "原生测试、工具与固定用例",
+      "lines": 55,
+      "sha256": "c3bf83ae11eeef6c07abacaebba0dd57aab0e5ce8c0dd3b9e6cf1f9fb8193971",
+      "symbols": [
+        {
+          "name": "main",
+          "line": 18
+        }
+      ]
+    },
+    {
+      "path": "native/tests/districts28.mjs",
+      "group": "原生测试、工具与固定用例",
+      "lines": 42,
+      "sha256": "98950e5071a237ae7fa6f6e9c011b1e509c3d4f6ccb007087a3d3ba2213cf7d0",
+      "symbols": [
+        {
+          "name": "main",
+          "line": 16
+        }
+      ]
+    },
+    {
+      "path": "native/tests/economy.mjs",
+      "group": "原生测试、工具与固定用例",
+      "lines": 39,
+      "sha256": "ed1e31be908d7e05fe9286e3155f97534631da24ecc92282df99cb7837b86092",
+      "symbols": []
+    },
+    {
+      "path": "native/tests/economy120.mjs",
+      "group": "原生测试、工具与固定用例",
+      "lines": 57,
+      "sha256": "5552e17e5762a50fc4ce163bcaea7d2dd098ab956548c003628fa12eed8cf958",
+      "symbols": [
+        {
+          "name": "state",
+          "line": 23
+        }
+      ]
+    },
+    {
+      "path": "native/tests/expeditions31.mjs",
+      "group": "原生测试、工具与固定用例",
+      "lines": 56,
+      "sha256": "88d29a3a86fd218dc6d7b4487788a9fe2865f3783680a72238b6d2c3d8387fe6",
+      "symbols": [
+        {
+          "name": "main",
+          "line": 19
+        }
+      ]
+    },
+    {
+      "path": "native/tests/experience25.mjs",
+      "group": "原生测试、工具与固定用例",
+      "lines": 45,
+      "sha256": "8865f3de2dffdb40f7f2834f3319a11d84358766bf5d60b948d1cc36588384c7",
+      "symbols": [
+        {
+          "name": "main",
+          "line": 16
+        }
+      ]
+    },
+    {
+      "path": "native/tests/fixtures.mjs",
+      "group": "原生测试、工具与固定用例",
+      "lines": 133,
+      "sha256": "60346bc705f79fdbf6e78652c1c845498c1be7793db22f2292dca052a23ff907",
+      "symbols": [
+        {
+          "name": "main",
+          "line": 52
+        }
+      ]
+    },
+    {
+      "path": "native/tests/growth.mjs",
+      "group": "原生测试、工具与固定用例",
+      "lines": 28,
+      "sha256": "d806b723830ef969e7252c5f434a3c846cb7b7ed4fa2017b66dc924109c5214e",
+      "symbols": []
+    },
+    {
+      "path": "native/tests/growth120.mjs",
+      "group": "原生测试、工具与固定用例",
+      "lines": 41,
+      "sha256": "56cbda8dce878f60952011b6761eb813bded58d3000652eb3ecda0ff843d774e",
+      "symbols": [
+        {
+          "name": "state",
+          "line": 19
+        }
+      ]
+    },
+    {
+      "path": "native/tests/indirect242.gd",
+      "group": "原生测试、工具与固定用例",
+      "lines": 71,
+      "sha256": "07a1d6309002ca3182b08bf5d5a4fa5537fddde51f034a1eee8a3de38911de37",
+      "symbols": [
+        {
+          "name": "expect",
+          "line": 6
+        },
+        {
+          "name": "old_direct",
+          "line": 13
+        },
+        {
+          "name": "_initialize",
+          "line": 22
+        }
+      ]
+    },
+    {
+      "path": "native/tests/indirect242.mjs",
+      "group": "原生测试、工具与固定用例",
+      "lines": 27,
+      "sha256": "623194a6de1eabc5a7f1c197f7a51c85da4e4d0214bdc28a3e6c597df2ce1b9f",
+      "symbols": []
+    },
+    {
+      "path": "native/tests/legacy-combat-v014.json",
+      "group": "原生测试、工具与固定用例",
+      "lines": 2081,
+      "sha256": "3b258e934d9694f332e437aa3453cf287c43c04c74276ec74752801ddd613978",
+      "symbols": []
+    },
+    {
+      "path": "native/tests/legacy-combat-v020.json",
+      "group": "原生测试、工具与固定用例",
+      "lines": 15770,
+      "sha256": "561a10590d2adeb1140a3d5133c918b600b219dec71fc807809bae497a44f9a7",
+      "symbols": []
+    },
+    {
+      "path": "native/tests/legacy-rounds-v022.json",
+      "group": "原生测试、工具与固定用例",
+      "lines": 1,
+      "sha256": "fe46b33f640028f2a2f01a389f997f12fe63931ffe1bc7661af7f8c4d5e36a56",
+      "symbols": []
+    },
+    {
+      "path": "native/tests/library29.mjs",
+      "group": "原生测试、工具与固定用例",
+      "lines": 44,
+      "sha256": "5d955826bcd3e487d3b862593a62b25c47dbb0250fa0c012e15e8b885c381b16",
+      "symbols": [
+        {
+          "name": "main",
+          "line": 17
+        }
+      ]
+    },
+    {
+      "path": "native/tests/logistics.mjs",
+      "group": "原生测试、工具与固定用例",
+      "lines": 43,
+      "sha256": "f1ddff74f35ded07b62241b7eccaa530a34a5e0b719cea4a0f52bd2a3092a45e",
+      "symbols": []
+    },
+    {
+      "path": "native/tests/materials27.mjs",
+      "group": "原生测试、工具与固定用例",
+      "lines": 56,
+      "sha256": "25265eacad8a304bcd37abeca9af20c729db3d42f93f3179b8b7aac392012c52",
+      "symbols": [
+        {
+          "name": "main",
+          "line": 22
+        }
+      ]
+    },
+    {
+      "path": "native/tests/operations34.mjs",
+      "group": "原生测试、工具与固定用例",
+      "lines": 37,
+      "sha256": "3ee09216749801cf226c18f264d3014f846acbf629ac682766ccc81dff0e9a43",
+      "symbols": [
+        {
+          "name": "main",
+          "line": 15
+        }
+      ]
+    },
+    {
+      "path": "native/tests/pacing120.mjs",
+      "group": "原生测试、工具与固定用例",
+      "lines": 73,
+      "sha256": "eafa461b196031a9bbe49d85393d3b391f90a6fd2fad0b7ad34bcdd114377585",
+      "symbols": [
+        {
+          "name": "state",
+          "line": 23
+        }
+      ]
+    },
+    {
+      "path": "native/tests/perf41/build.py",
+      "group": "原生测试、工具与固定用例",
+      "lines": 118,
+      "sha256": "52a1f7466b44ac37983cbeca9f85a9142057163c482013ba4bf81591c4df3eba",
+      "symbols": [
+        {
+          "name": "instrument",
+          "line": 16
+        },
+        {
+          "name": "prepare",
+          "line": 33
+        },
+        {
+          "name": "build",
+          "line": 52
+        }
+      ]
+    },
+    {
+      "path": "native/tests/perf41/fixture.ts",
+      "group": "原生测试、工具与固定用例",
+      "lines": 64,
+      "sha256": "0d427a7a9b9739cb0b902196747678fc53bd3460fc0e7d1be3faa0940041b4cf",
+      "symbols": [
+        {
+          "name": "write",
+          "line": 11
+        },
+        {
+          "name": "main",
+          "line": 15
+        }
+      ]
+    },
+    {
+      "path": "native/tests/perf41/paths.py",
+      "group": "原生测试、工具与固定用例",
+      "lines": 15,
+      "sha256": "cee56d8384eff798e424aaaf0d39c9cb5990aea650a8fe41c726749fb0b45450",
+      "symbols": [
+        {
+          "name": "workspace",
+          "line": 9
+        }
+      ]
+    },
+    {
+      "path": "native/tests/perf41/probe.gd.inc",
+      "group": "原生测试、工具与固定用例",
+      "lines": 111,
+      "sha256": "7b2d824dcacc652e987fceebefa66b673789a1522d50476b00263d3746548ec9",
+      "symbols": [
+        {
+          "name": "_probe_mark",
+          "line": 6
+        },
+        {
+          "name": "_probe_scene",
+          "line": 14
+        },
+        {
+          "name": "_profile",
+          "line": 48
+        }
+      ]
+    },
+    {
+      "path": "native/tests/perf41/run.py",
+      "group": "原生测试、工具与固定用例",
+      "lines": 111,
+      "sha256": "9f3e5f093e50bb8e502c60c2cc431be667b86eabf52d2b37b647c61b97be62f3",
+      "symbols": [
+        {
+          "name": "metrics",
+          "line": 14
+        },
+        {
+          "name": "sample",
+          "line": 23
+        },
+        {
+          "name": "run",
+          "line": 73
+        }
+      ]
+    },
+    {
+      "path": "native/tests/perf41/summary.py",
+      "group": "原生测试、工具与固定用例",
+      "lines": 288,
+      "sha256": "0079eea925e0950e07067920bf386a1f3c6e345ea30b5b74897ea162362efd15",
+      "symbols": [
+        {
+          "name": "scene",
+          "line": 19
+        },
+        {
+          "name": "read_turn",
+          "line": 53
+        },
+        {
+          "name": "report",
+          "line": 102
+        },
+        {
+          "name": "main",
+          "line": 254
+        }
+      ]
+    },
+    {
+      "path": "native/tests/perf41/writes.mjs",
+      "group": "原生测试、工具与固定用例",
+      "lines": 58,
+      "sha256": "cf024d739efd44220c6f819ad2acccf07018489fcbd9665f076c7eb40fc66a44",
+      "symbols": []
+    },
+    {
+      "path": "native/tests/portable41.py",
+      "group": "原生测试、工具与固定用例",
+      "lines": 185,
+      "sha256": "5457e36d7dc0ae10490b1c4d1444271192b946538e73ca6098166f646f692673",
+      "symbols": [
+        {
+          "name": "require",
+          "line": 31
+        },
+        {
+          "name": "digest",
+          "line": 36
+        },
+        {
+          "name": "package",
+          "line": 44
+        },
+        {
+          "name": "service",
+          "line": 77
+        },
+        {
+          "name": "restart_game",
+          "line": 114
+        },
+        {
+          "name": "check",
+          "line": 138
+        }
+      ]
+    },
+    {
+      "path": "native/tests/presets271.mjs",
+      "group": "原生测试、工具与固定用例",
+      "lines": 26,
+      "sha256": "a6d4453e69bd5ed256feb23c2388fe2b412c689fada72bcf19c5c8cb1d21ca72",
+      "symbols": [
+        {
+          "name": "main",
+          "line": 13
+        }
+      ]
+    },
+    {
+      "path": "native/tests/progression.mjs",
+      "group": "原生测试、工具与固定用例",
+      "lines": 54,
+      "sha256": "ebbd8a61816a41edfb4ab6d934977ff437dc1f6e7d48a50d40b26c61b891ec27",
+      "symbols": []
+    },
+    {
+      "path": "native/tests/render41.gd",
+      "group": "原生测试、工具与固定用例",
+      "lines": 29,
+      "sha256": "703af45978a4ab6547de827ab3fdc2de0494bddeac4e71ca767c7f213198e588",
+      "symbols": [
+        {
+          "name": "_initialize",
+          "line": 3
+        }
+      ]
+    },
+    {
+      "path": "native/tests/research35.mjs",
+      "group": "原生测试、工具与固定用例",
+      "lines": 40,
+      "sha256": "9e2eea6e3259ec2db75a09e4a63310a16a8d665c0e2894ee7193a6f555174ffc",
+      "symbols": [
+        {
+          "name": "main",
+          "line": 16
+        }
+      ]
+    },
+    {
+      "path": "native/tests/research36.mjs",
+      "group": "原生测试、工具与固定用例",
+      "lines": 45,
+      "sha256": "3a22650c80f403ab448b3bb2c932f557f4305052d3adb7f2e22f062ade3c9f6b",
+      "symbols": [
+        {
+          "name": "main",
+          "line": 16
+        }
+      ]
+    },
+    {
+      "path": "native/tests/rocket241.mjs",
+      "group": "原生测试、工具与固定用例",
+      "lines": 51,
+      "sha256": "57fb8f079f84799b1f2095b6630a3eb046286644e497bbd2f8eefd0d9ef98f93",
+      "symbols": []
+    },
+    {
+      "path": "native/tests/round243.mjs",
+      "group": "原生测试、工具与固定用例",
+      "lines": 50,
+      "sha256": "588f091276c1b88d3eb6c27782733668dff8125939b84afb34e0df15e59dceda",
+      "symbols": []
+    },
+    {
+      "path": "native/tests/rpc-benchmark.mjs",
+      "group": "原生测试、工具与固定用例",
+      "lines": 206,
+      "sha256": "aa851be5fda33db8027b4811bd37633d6310610bd973eb518acd289242fc7ddd",
+      "symbols": []
+    },
+    {
+      "path": "native/tests/targeting22.mjs",
+      "group": "原生测试、工具与固定用例",
+      "lines": 75,
+      "sha256": "b0b3716fd9b5fc92a2e4edc8b168f90110d46b501dfe35553f73d263cac96ad8",
+      "symbols": []
+    },
+    {
+      "path": "native/tests/unlocks21.mjs",
+      "group": "原生测试、工具与固定用例",
+      "lines": 80,
+      "sha256": "123dac69fc7780e129f14a601217c10b84999b736306f85ccc7a2b86dfbb4ee8",
+      "symbols": [
+        {
+          "name": "main",
+          "line": 19
+        }
+      ]
+    },
+    {
+      "path": "native/tests/ux41.gd",
+      "group": "原生测试、工具与固定用例",
+      "lines": 429,
+      "sha256": "0c77f10543dbb8cc4d9f130fa19cc0b2a5f1045264294c38f932149600d89da3",
+      "symbols": [
+        {
+          "name": "_ready",
+          "line": 17
+        },
+        {
+          "name": "_response",
+          "line": 40
+        },
+        {
+          "name": "_ux_recover",
+          "line": 48
+        },
+        {
+          "name": "_smoke_test",
+          "line": 96
+        },
+        {
+          "name": "_ux_check",
+          "line": 132
+        },
+        {
+          "name": "_ux_frame",
+          "line": 139
+        },
+        {
+          "name": "_ux_idle",
+          "line": 143
+        },
+        {
+          "name": "_ux_load",
+          "line": 150
+        },
+        {
+          "name": "_ux_shot",
+          "line": 159
+        },
+        {
+          "name": "_ux_button",
+          "line": 169
+        },
+        {
+          "name": "_ux_click",
+          "line": 174
+        },
+        {
+          "name": "_ux_mouse",
+          "line": 180
+        },
+        {
+          "name": "_ux_at",
+          "line": 190
+        },
+        {
+          "name": "_ux_escape",
+          "line": 204
+        },
+        {
+          "name": "_ux_row",
+          "line": 212
+        },
+        {
+          "name": "_ux_warehouse",
+          "line": 222
+        },
+        {
+          "name": "_ux_research",
+          "line": 239
+        },
+        {
+          "name": "_ux_manufacture",
+          "line": 266
+        },
+        {
+          "name": "_ux_expedition",
+          "line": 297
+        },
+        {
+          "name": "_ux_filters",
+          "line": 357
+        },
+        {
+          "name": "_ux_benchmark_reports",
+          "line": 386
+        },
+        {
+          "name": "_ux_sizes",
+          "line": 409
+        }
+      ]
+    },
+    {
+      "path": "native/tests/ux41.mjs",
+      "group": "原生测试、工具与固定用例",
+      "lines": 109,
+      "sha256": "76ee64fcbe6dc0cd3616abfba31f5234095ba7505cda0d931bb96711daee3b98",
+      "symbols": [
+        {
+          "name": "main",
+          "line": 18
+        }
+      ]
+    },
+    {
+      "path": "native/tests/ux41.tscn",
+      "group": "原生测试、工具与固定用例",
+      "lines": 12,
+      "sha256": "fe6a8139f68e43b718514fcdd891f5e01b8aa1ebf5ae867880210a73f414763a",
+      "symbols": []
+    },
+    {
+      "path": "native/tests/workshops30.mjs",
+      "group": "原生测试、工具与固定用例",
+      "lines": 62,
+      "sha256": "07ccea8c7cc04000870467d066e2dd55a237d135fad418ac364e3cb8c2821d49",
+      "symbols": [
+        {
+          "name": "main",
+          "line": 19
+        }
+      ]
+    },
+    {
+      "path": "native/tests/workstations26.mjs",
+      "group": "原生测试、工具与固定用例",
+      "lines": 43,
+      "sha256": "b4c9efa65b02dd79d99f8bd3b6ef5c51d79ec891f4c230f13c919a52593e6105",
+      "symbols": [
+        {
+          "name": "main",
+          "line": 17
+        }
+      ]
+    },
+    {
+      "path": "package-lock.json",
+      "group": "构建、配置、规则数据与说明",
+      "lines": 2315,
+      "sha256": "61233bb7ac95cd39af1849b7f5270d6315347bc0ac6df8012d6ad221bc299213",
+      "symbols": []
+    },
+    {
+      "path": "package.json",
+      "group": "构建、配置、规则数据与说明",
+      "lines": 41,
+      "sha256": "65163d431f6629c2747afae024ba173c5316c3001fb36799d1af6696144aa0bd",
+      "symbols": []
+    },
+    {
+      "path": "public/art/manifest.json",
+      "group": "网页原型与资源目录",
+      "lines": 8,
+      "sha256": "c370faa78e98b5bbc313d95c3a1163e53201e50260117c702ef1b03ade7d9e99",
+      "symbols": []
+    },
+    {
+      "path": "src/client/diagnostics.ts",
+      "group": "规则与客户接口",
+      "lines": 48,
+      "sha256": "f9a6bd501f00fe44db3674ab414a7136a848e25b0799a8dcc297acde87808fb0",
+      "symbols": [
+        {
+          "name": "reportReady",
+          "line": 3
+        },
+        {
+          "name": "reportBattleFrames",
+          "line": 11
+        },
+        {
+          "name": "probeFrames",
+          "line": 15
+        }
+      ]
+    },
+    {
+      "path": "src/client/game.worker.ts",
+      "group": "规则与客户接口",
+      "lines": 49,
+      "sha256": "12464869caf7752718e0ad2edd9bed9bb47acd3a39de0b4ffb0319660f45f6a5",
+      "symbols": [
+        {
+          "name": "handle",
+          "line": 14
+        }
+      ]
+    },
+    {
+      "path": "src/client/local.ts",
+      "group": "规则与客户接口",
+      "lines": 40,
+      "sha256": "deae9739bd2e7d99e67e38de03b448580123cddccdc54bf3851d5445265ce78b",
+      "symbols": [
+        {
+          "name": "rpc",
+          "line": 6
+        },
+        {
+          "name": "listSaves",
+          "line": 31
+        },
+        {
+          "name": "loadSave",
+          "line": 32
+        },
+        {
+          "name": "restoreBackup",
+          "line": 33
+        },
+        {
+          "name": "createSave",
+          "line": 34
+        },
+        {
+          "name": "exportSave",
+          "line": 35
+        },
+        {
+          "name": "parseSave",
+          "line": 36
+        },
+        {
+          "name": "advanceSave",
+          "line": 37
+        },
+        {
+          "name": "commandSave",
+          "line": 39
+        }
+      ]
+    },
+    {
+      "path": "src/client/protocol.ts",
+      "group": "规则与客户接口",
+      "lines": 8,
+      "sha256": "16eaae4f4312a3477599a481c0618bdd94610d283e060e47b3b9c98f3c991004",
+      "symbols": []
+    },
+    {
       "path": "src/core/archive.ts",
-      "lines": 66,
+      "group": "规则与客户接口",
+      "lines": 65,
       "sha256": "75632b553a1919b7c6cf06a94618edc952d4bcde46e586231a245ea33ccd9f53",
       "symbols": [
+        {
+          "name": "newest",
+          "line": 4
+        },
         {
           "name": "trimArchive",
           "line": 10
@@ -32,7 +3180,8 @@
     },
     {
       "path": "src/core/arsenal.ts",
-      "lines": 319,
+      "group": "规则与客户接口",
+      "lines": 318,
       "sha256": "0ba990da95db7c1d8443e6b598f3873f898efe146d7ff93c0ecd89a53bb7ea66",
       "symbols": [
         {
@@ -59,22 +3208,28 @@
     },
     {
       "path": "src/core/attributes.ts",
-      "lines": 133,
-      "sha256": "57418c4b48c155944eaf5927cf1226621466d5badba7b899c8b43fc2aade001d",
+      "group": "规则与客户接口",
+      "lines": 147,
+      "sha256": "01337135473828001c1efc9bd10ba1a492bb8c9d7302bb4c43ef7a5b1ae854e6",
       "symbols": [
         {
+          "name": "clamp",
+          "line": 7
+        },
+        {
           "name": "unitAttributes",
-          "line": 10
+          "line": 13
         },
         {
           "name": "attributeSheet",
-          "line": 108
+          "line": 111
         }
       ]
     },
     {
       "path": "src/core/battle.ts",
-      "lines": 358,
+      "group": "规则与客户接口",
+      "lines": 357,
       "sha256": "25f89b5586d8db6a570894fcc15b3b27c325bb8dd2549f71941a41cb422a23c6",
       "symbols": [
         {
@@ -125,15 +3280,34 @@
     },
     {
       "path": "src/core/cargo.ts",
-      "lines": 16,
+      "group": "规则与客户接口",
+      "lines": 15,
       "sha256": "be8a3db0dacaf13c47f3202cb60ec768966cda28d5e5db9a5cd05cbc733d5ef2",
-      "symbols": []
+      "symbols": [
+        {
+          "name": "baseUnitLoad",
+          "line": 6
+        },
+        {
+          "name": "unitLoad",
+          "line": 11
+        },
+        {
+          "name": "expeditionLoad",
+          "line": 14
+        }
+      ]
     },
     {
       "path": "src/core/combat_research.ts",
-      "lines": 33,
+      "group": "规则与客户接口",
+      "lines": 32,
       "sha256": "1c2a7dc50e8b9d41be0c17f8032bc5e08afc83a4692a8680dc6a1ea0552c46a7",
       "symbols": [
+        {
+          "name": "defenseReduction",
+          "line": 12
+        },
         {
           "name": "defenseStats",
           "line": 15
@@ -146,9 +3320,14 @@
     },
     {
       "path": "src/core/commander.ts",
-      "lines": 111,
+      "group": "规则与客户接口",
+      "lines": 110,
       "sha256": "8b63544e7275c7490b774e1cbfdf2eda7d55f24caf6758e015b88d1d5ae071f4",
       "symbols": [
+        {
+          "name": "leadershipGain",
+          "line": 6
+        },
         {
           "name": "leadershipCapacity",
           "line": 7
@@ -160,6 +3339,18 @@
         {
           "name": "prestigeRequired",
           "line": 23
+        },
+        {
+          "name": "earnedPrestigeLevel",
+          "line": 28
+        },
+        {
+          "name": "prestigeBonusBps",
+          "line": 30
+        },
+        {
+          "name": "prestigeRank",
+          "line": 45
         },
         {
           "name": "prestigeOverview",
@@ -181,7 +3372,8 @@
     },
     {
       "path": "src/core/content.ts",
-      "lines": 332,
+      "group": "规则与客户接口",
+      "lines": 331,
       "sha256": "4e0598630d83fac39d36b2394beb4ccdf4c13b748380063e8a451fa94432e653",
       "symbols": [
         {
@@ -216,7 +3408,8 @@
     },
     {
       "path": "src/core/dispatch.ts",
-      "lines": 116,
+      "group": "规则与客户接口",
+      "lines": 115,
       "sha256": "6bca893304c133b1b5cdfd00a6b2ffd6d9d17f4cb38bf597cabb37c489224a84",
       "symbols": [
         {
@@ -231,12 +3424,17 @@
     },
     {
       "path": "src/core/engine.ts",
-      "lines": 1533,
-      "sha256": "428a3f0772df6d6b4589a2081da63b4cbfc371850c4cca9ed4b3b7552de23443",
+      "group": "规则与客户接口",
+      "lines": 1568,
+      "sha256": "81a16186daa1dad3d31f351fbb82f492acb021b0e50422caf69e16aa68fe7cb5",
       "symbols": [
         {
           "name": "fail",
           "line": 126
+        },
+        {
+          "name": "integer",
+          "line": 129
         },
         {
           "name": "commanderRank",
@@ -379,22 +3577,39 @@
           "line": 711
         },
         {
-          "name": "advance",
-          "line": 761
+          "name": "freezeSnapshot",
+          "line": 765
         },
         {
-          "name": "execute",
+          "name": "sealReports",
           "line": 771
         },
         {
+          "name": "cloneRecord",
+          "line": 781
+        },
+        {
+          "name": "transactionCopy",
+          "line": 788
+        },
+        {
+          "name": "advance",
+          "line": 796
+        },
+        {
+          "name": "execute",
+          "line": 806
+        },
+        {
           "name": "assertState",
-          "line": 1239
+          "line": 1274
         }
       ]
     },
     {
       "path": "src/core/format.ts",
-      "lines": 19,
+      "group": "规则与客户接口",
+      "lines": 18,
       "sha256": "c77a10be86c8785cd87649d8991c92daad9ba687266fd49dbd5fd1deef1196d2",
       "symbols": [
         {
@@ -405,18 +3620,44 @@
     },
     {
       "path": "src/core/growth.ts",
-      "lines": 60,
+      "group": "规则与客户接口",
+      "lines": 59,
       "sha256": "857a734611b0ab5a40a862646553701f7da5e3ea0d6ef859fa26ba090f1ff644",
       "symbols": [
         {
           "name": "milestoneCurve",
           "line": 11
+        },
+        {
+          "name": "buildingBaseTime",
+          "line": 20
+        },
+        {
+          "name": "researchBaseTime",
+          "line": 36
+        },
+        {
+          "name": "workDuration",
+          "line": 53
+        },
+        {
+          "name": "materialSavingBps",
+          "line": 55
+        },
+        {
+          "name": "facilitySpeedBps",
+          "line": 56
+        },
+        {
+          "name": "economyBonus",
+          "line": 58
         }
       ]
     },
     {
       "path": "src/core/industry.ts",
-      "lines": 35,
+      "group": "规则与客户接口",
+      "lines": 34,
       "sha256": "32b48b1daa8109cfd89995f2d9c1e236d89ca7756a78cb6cd5887de33956e747",
       "symbols": [
         {
@@ -443,18 +3684,28 @@
     },
     {
       "path": "src/core/library.ts",
-      "lines": 1472,
-      "sha256": "974ccf22c0622feda71d5964a9ec8f8cfce3aa2485a51d73bd0f523d81017c65",
+      "group": "规则与客户接口",
+      "lines": 1479,
+      "sha256": "0f51e02647980500dc575299ce2fc0641a8151841862c61604f9ea604594de2c",
       "symbols": [
         {
+          "name": "pct",
+          "line": 41
+        },
+        {
+          "name": "resolveText",
+          "line": 152
+        },
+        {
           "name": "searchLibrary",
-          "line": 1454
+          "line": 1462
         }
       ]
     },
     {
       "path": "src/core/overview.ts",
-      "lines": 279,
+      "group": "规则与客户接口",
+      "lines": 278,
       "sha256": "9bc981242ca1d671992053dec265e56d24e56f5d8cca3cb80c366eccb9dfbe4e",
       "symbols": [
         {
@@ -481,7 +3732,8 @@
     },
     {
       "path": "src/core/planning.ts",
-      "lines": 213,
+      "group": "规则与客户接口",
+      "lines": 212,
       "sha256": "4962b7536879694d529bf6dd8fc8b64dc2de9cebb477d29ba8da7bad34e0595f",
       "symbols": [
         {
@@ -500,42 +3752,44 @@
     },
     {
       "path": "src/core/power.ts",
-      "lines": 114,
-      "sha256": "e66507f3ecf6c29e12a378a2f382f3e4571f06035d21183349395f43828a2da7",
+      "group": "规则与客户接口",
+      "lines": 124,
+      "sha256": "04ee273d6d5b6cfa6056e81734e8ed9b53fa198d4852c2767054c33ba5439b3b",
       "symbols": [
         {
           "name": "flatDefenseFactor",
-          "line": 11
+          "line": 17
         },
         {
           "name": "ability",
-          "line": 21
+          "line": 26
         },
         {
           "name": "unitPower",
-          "line": 43
+          "line": 51
         },
         {
           "name": "armyPower",
-          "line": 55
+          "line": 62
         },
         {
           "name": "powerUnits",
-          "line": 58
+          "line": 65
         },
         {
           "name": "arrangedFormation",
-          "line": 69
+          "line": 77
         },
         {
           "name": "powerOverview",
-          "line": 93
+          "line": 104
         }
       ]
     },
     {
       "path": "src/core/protection.ts",
-      "lines": 17,
+      "group": "规则与客户接口",
+      "lines": 16,
       "sha256": "be29e8977fd55ba00582f7f560c0b228d2d7de5b312393b852bd76080c8da249",
       "symbols": [
         {
@@ -550,9 +3804,14 @@
     },
     {
       "path": "src/core/research.ts",
-      "lines": 165,
+      "group": "规则与客户接口",
+      "lines": 164,
       "sha256": "025661923cbb15375ea30a493aaa495f1bd5c9dbbe6a7914162c01143fb30a70",
       "symbols": [
+        {
+          "name": "techLevel",
+          "line": 114
+        },
         {
           "name": "enableResearch",
           "line": 115
@@ -573,7 +3832,8 @@
     },
     {
       "path": "src/core/rest.ts",
-      "lines": 7,
+      "group": "规则与客户接口",
+      "lines": 6,
       "sha256": "b9697ce0ffb6268c267129fda8bcd0e1238fa7260d04ac8d83cd8f09d3f9ad24",
       "symbols": [
         {
@@ -584,7 +3844,8 @@
     },
     {
       "path": "src/core/storage.ts",
-      "lines": 197,
+      "group": "规则与客户接口",
+      "lines": 196,
       "sha256": "d94263781835574678eab2380869ceae61043736d9bc04973a74b212fb6df055",
       "symbols": [
         {
@@ -631,24 +3892,27 @@
     },
     {
       "path": "src/core/types.ts",
-      "lines": 319,
+      "group": "规则与客户接口",
+      "lines": 318,
       "sha256": "aa493b9cfbff171392b7f5fd8825972a0375b1ae6e4b0858699fefc857a37589",
       "symbols": []
     },
     {
       "path": "src/core/validate.ts",
-      "lines": 474,
-      "sha256": "0fce869c3da3a3c653f833cdba66ed77f213b7e4a3be6281cd89791e37262672",
+      "group": "规则与客户接口",
+      "lines": 485,
+      "sha256": "c3f6d28f9583d4ca3f7424afc047b358535e4c7341ce2050eb98abbe5e28d622",
       "symbols": [
         {
           "name": "validateShape",
-          "line": 348
+          "line": 357
         }
       ]
     },
     {
       "path": "src/core/vip.ts",
-      "lines": 200,
+      "group": "规则与客户接口",
+      "lines": 199,
       "sha256": "325219380a0ceb4d3bd2df4f67d60028c47a04b86b4ab7d1e6af2805d2a74c24",
       "symbols": [
         {
@@ -662,6 +3926,22 @@
         {
           "name": "queueStatus",
           "line": 36
+        },
+        {
+          "name": "jobRemaining",
+          "line": 69
+        },
+        {
+          "name": "freeTime",
+          "line": 71
+        },
+        {
+          "name": "effectiveTime",
+          "line": 72
+        },
+        {
+          "name": "jobEffectiveRemaining",
+          "line": 74
         },
         {
           "name": "queueWait",
@@ -688,6 +3968,18 @@
           "line": 152
         },
         {
+          "name": "loadBonus",
+          "line": 162
+        },
+        {
+          "name": "troopLoad",
+          "line": 163
+        },
+        {
+          "name": "gatheringRate",
+          "line": 166
+        },
+        {
           "name": "marchQuote",
           "line": 181
         }
@@ -695,12 +3987,45 @@
     },
     {
       "path": "src/core/world.ts",
-      "lines": 225,
+      "group": "规则与客户接口",
+      "lines": 224,
       "sha256": "e472711e0eebfe28070b3cee13d3c50da6fcaff3aa9385c82961f1950c32166d",
       "symbols": [
         {
+          "name": "worldBaseRate",
+          "line": 18
+        },
+        {
+          "name": "legacyMineCapacity",
+          "line": 28
+        },
+        {
           "name": "referenceMineLoad",
           "line": 35
+        },
+        {
+          "name": "mineCapacity",
+          "line": 48
+        },
+        {
+          "name": "npcCapacity",
+          "line": 52
+        },
+        {
+          "name": "npcProtected",
+          "line": 56
+        },
+        {
+          "name": "npcRate",
+          "line": 62
+        },
+        {
+          "name": "worldTier",
+          "line": 64
+        },
+        {
+          "name": "scoutCost",
+          "line": 66
         },
         {
           "name": "guardTemplate",
@@ -737,1373 +4062,902 @@
       ]
     },
     {
-      "path": "src/client/diagnostics.ts",
-      "lines": 49,
-      "sha256": "f9a6bd501f00fe44db3674ab414a7136a848e25b0799a8dcc297acde87808fb0",
+      "path": "src/main.tsx",
+      "group": "网页原型与资源目录",
+      "lines": 4,
+      "sha256": "26614e2aaa601fde75354a69b9c0b8281bf8ef93963f7610f2c5700a4b4558ea",
+      "symbols": []
+    },
+    {
+      "path": "src/ui/App.tsx",
+      "group": "网页原型与资源目录",
+      "lines": 843,
+      "sha256": "e2c9c253f481bbbe4b7a5a3160e51818e697c6c4d5deaf335ef6a22431ffa8fb",
+      "symbols": []
+    },
+    {
+      "path": "src/ui/Art.tsx",
+      "group": "网页原型与资源目录",
+      "lines": 127,
+      "sha256": "cc7d26784e11914aab127b6f38253b743730fb58c168c582fd4cddf994ed46d4",
       "symbols": [
         {
-          "name": "reportReady",
+          "name": "TankArt",
           "line": 3
         },
         {
-          "name": "reportBattleFrames",
-          "line": 11
-        },
-        {
-          "name": "probeFrames",
-          "line": 15
+          "name": "ResourceIcon",
+          "line": 121
         }
       ]
     },
     {
-      "path": "src/client/game.worker.ts",
-      "lines": 50,
-      "sha256": "12464869caf7752718e0ad2edd9bed9bb47acd3a39de0b4ffb0319660f45f6a5",
+      "path": "src/ui/Battle.tsx",
+      "group": "网页原型与资源目录",
+      "lines": 231,
+      "sha256": "3b497daca32ebbf5a463592eb64b924286e88f86a3e77432d1a13a8268def1be",
       "symbols": [
         {
-          "name": "handle",
+          "name": "shot",
+          "line": 19
+        },
+        {
+          "name": "BattleModal",
+          "line": 38
+        }
+      ]
+    },
+    {
+      "path": "src/ui/components.tsx",
+      "group": "网页原型与资源目录",
+      "lines": 212,
+      "sha256": "46f1e0bfb20ee10e6cba4f8560e34f045bf7cf3cc94ef87e9be5eb4e8cf0b1c5",
+      "symbols": [
+        {
+          "name": "number",
+          "line": 8
+        },
+        {
+          "name": "time",
+          "line": 10
+        },
+        {
+          "name": "CostView",
+          "line": 15
+        },
+        {
+          "name": "Modal",
+          "line": 30
+        },
+        {
+          "name": "PageHeading",
+          "line": 77
+        },
+        {
+          "name": "Empty",
+          "line": 99
+        },
+        {
+          "name": "jobTitle",
+          "line": 113
+        },
+        {
+          "name": "QueueCard",
+          "line": 120
+        },
+        {
+          "name": "Stat",
+          "line": 181
+        },
+        {
+          "name": "ResourceBar",
+          "line": 189
+        }
+      ]
+    },
+    {
+      "path": "src/ui/screens.tsx",
+      "group": "网页原型与资源目录",
+      "lines": 1147,
+      "sha256": "f23b3c0a5955bdfb7c1187280b7802e8e24f88bf7ca10ca2fcfe8f6c1ec49f45",
+      "symbols": [
+        {
+          "name": "BaseScreen",
+          "line": 72
+        },
+        {
+          "name": "BuildingModal",
+          "line": 168
+        },
+        {
+          "name": "FactoryScreen",
+          "line": 258
+        },
+        {
+          "name": "FormationScreen",
+          "line": 440
+        },
+        {
+          "name": "ResearchScreen",
+          "line": 647
+        },
+        {
+          "name": "CampaignScreen",
+          "line": 701
+        },
+        {
+          "name": "CommanderScreen",
+          "line": 805
+        },
+        {
+          "name": "Quests",
+          "line": 886
+        },
+        {
+          "name": "WorldScreen",
+          "line": 923
+        }
+      ]
+    },
+    {
+      "path": "src/ui/styles.css",
+      "group": "网页原型与资源目录",
+      "lines": 3672,
+      "sha256": "2d4cff7c3b9f2d9d8a86d29e59f60b5db43592ce040e3b640c5058c0fe75ec1f",
+      "symbols": []
+    },
+    {
+      "path": "src/vite-env.d.ts",
+      "group": "网页原型与资源目录",
+      "lines": 1,
+      "sha256": "65996936fbb042915f7b74a200fcdde7e410f32a669b1ab9597cfaa4b0faddb5",
+      "symbols": []
+    },
+    {
+      "path": "tests/arsenal.test.ts",
+      "group": "Vitest 测试",
+      "lines": 198,
+      "sha256": "014a665e5e972d621f471c03fe87a094f2af012575c2a6cadea64cde13a065e4",
+      "symbols": [
+        {
+          "name": "act",
+          "line": 9
+        },
+        {
+          "name": "rich",
+          "line": 10
+        },
+        {
+          "name": "grant",
+          "line": 17
+        },
+        {
+          "name": "finish",
+          "line": 21
+        }
+      ]
+    },
+    {
+      "path": "tests/balance-v41.test.ts",
+      "group": "Vitest 测试",
+      "lines": 109,
+      "sha256": "b0e59e2c943cf07d1dbcbfde7d83934a524b4ba6124339549e415cb6890e64aa",
+      "symbols": [
+        {
+          "name": "fresh",
+          "line": 13
+        }
+      ]
+    },
+    {
+      "path": "tests/base-v32.test.ts",
+      "group": "Vitest 测试",
+      "lines": 93,
+      "sha256": "fb626899e8eaf84ebaa65850c9f27c95d1472300698806295512ec705644cb12",
+      "symbols": [
+        {
+          "name": "fresh",
+          "line": 10
+        },
+        {
+          "name": "hash",
+          "line": 11
+        }
+      ]
+    },
+    {
+      "path": "tests/battle-round-limit.test.ts",
+      "group": "Vitest 测试",
+      "lines": 117,
+      "sha256": "6814b94a6113c699ef6dffbefcddc1256bd1f348e8bdb1ecdbdd8cba2aad1565",
+      "symbols": [
+        {
+          "name": "durable",
+          "line": 10
+        }
+      ]
+    },
+    {
+      "path": "tests/battle-turns.test.ts",
+      "group": "Vitest 测试",
+      "lines": 174,
+      "sha256": "8a472c188646a90c6b28f56eb1204bd4d05c85d85c1bbcb168489e2cbf0cf1b5",
+      "symbols": [
+        {
+          "name": "regular",
+          "line": 13
+        },
+        {
+          "name": "durable",
           "line": 14
         }
       ]
     },
     {
-      "path": "src/client/local.ts",
-      "lines": 41,
-      "sha256": "deae9739bd2e7d99e67e38de03b448580123cddccdc54bf3851d5445265ce78b",
+      "path": "tests/campaign-intel-v38.test.ts",
+      "group": "Vitest 测试",
+      "lines": 130,
+      "sha256": "6f576698d90e571ec9b2c7053e3e54128490bed8be0bb708c2b75abca6e7e355",
       "symbols": [
         {
-          "name": "rpc",
-          "line": 6
+          "name": "ready",
+          "line": 20
         }
       ]
     },
     {
-      "path": "src/client/protocol.ts",
-      "lines": 9,
-      "sha256": "16eaae4f4312a3477599a481c0618bdd94610d283e060e47b3b9c98f3c991004",
-      "symbols": []
-    },
-    {
-      "path": "native/rules/bridge.ts",
-      "lines": 915,
-      "sha256": "312e79bfd705989cfac9996728f7a453654bb3ce1104d4df8a24c3c987b41b32",
+      "path": "tests/chapters-research-v35.test.ts",
+      "group": "Vitest 测试",
+      "lines": 181,
+      "sha256": "e525a311811a7eefe2d3d77b0cbe401c333dcdf69f8f923071e0005d4b6e5f2e",
       "symbols": [
         {
-          "name": "NativeStore",
-          "line": 111
+          "name": "hash",
+          "line": 27
         },
         {
-          "name": "serve",
-          "line": 840
-        }
-      ]
-    },
-    {
-      "path": "native/scripts/game.gd",
-      "lines": 9692,
-      "sha256": "79ea715865bc34ac2b9afa985787ccf8f2f29eb52318d2bb88b88c706ec5c77a",
-      "symbols": [
-        {
-          "name": "_ready",
-          "line": 185
-        },
-        {
-          "name": "_start_runtime",
-          "line": 256
-        },
-        {
-          "name": "_setup_dialogs",
-          "line": 275
-        },
-        {
-          "name": "_confirm",
-          "line": 370
-        },
-        {
-          "name": "_confirm_action",
-          "line": 381
-        },
-        {
-          "name": "_cancel_action",
-          "line": 390
-        },
-        {
-          "name": "_switch_request",
-          "line": 394
-        },
-        {
-          "name": "_details",
-          "line": 403
-        },
-        {
-          "name": "_cost_text",
-          "line": 416
-        },
-        {
-          "name": "_process",
-          "line": 423
-        },
-        {
-          "name": "request",
-          "line": 455
-        },
-        {
-          "name": "_command_pending",
-          "line": 467
-        },
-        {
-          "name": "command",
-          "line": 471
-        },
-        {
-          "name": "_response",
-          "line": 474
-        },
-        {
-          "name": "toast_message",
-          "line": 573
-        },
-        {
-          "name": "_gui_input",
-          "line": 577
-        },
-        {
-          "name": "_unhandled_key_input",
-          "line": 621
-        },
-        {
-          "name": "_go_back",
-          "line": 668
-        },
-        {
-          "name": "_return_button",
-          "line": 685
-        },
-        {
-          "name": "_navigate",
-          "line": 690
-        },
-        {
-          "name": "_action",
-          "line": 747
-        },
-        {
-          "name": "_text_prompt",
-          "line": 1057
-        },
-        {
-          "name": "_text_confirmed",
-          "line": 1077
-        },
-        {
-          "name": "_map_clamp",
-          "line": 1112
-        },
-        {
-          "name": "_map_zoom",
-          "line": 1116
-        },
-        {
-          "name": "_locate_coordinates",
-          "line": 1120
-        },
-        {
-          "name": "_map_point",
-          "line": 1139
-        },
-        {
-          "name": "_file_selected",
-          "line": 1142
-        },
-        {
-          "name": "_toggle_fullscreen",
-          "line": 1154
-        },
-        {
-          "name": "_show_preset_load",
-          "line": 1157
-        },
-        {
-          "name": "_begin_deployment",
-          "line": 1170
-        },
-        {
-          "name": "_deployment_problem",
-          "line": 1187
-        },
-        {
-          "name": "_confirm_deployment",
-          "line": 1202
-        },
-        {
-          "name": "_free_for_slot",
-          "line": 1216
-        },
-        {
-          "name": "_assign",
-          "line": 1223
-        },
-        {
-          "name": "_unit_id",
-          "line": 1231
-        },
-        {
-          "name": "_set_quantity",
-          "line": 1234
-        },
-        {
-          "name": "_validate_repair_quantity",
-          "line": 1238
-        },
-        {
-          "name": "_sound",
-          "line": 1244
-        },
-        {
-          "name": "_setup_library",
-          "line": 1264
-        },
-        {
-          "name": "_library_entries",
-          "line": 1298
-        },
-        {
-          "name": "_library_entry",
-          "line": 1301
-        },
-        {
-          "name": "_library_filtered",
-          "line": 1306
-        },
-        {
-          "name": "_library_remember",
-          "line": 1321
-        },
-        {
-          "name": "_library_choose",
-          "line": 1325
-        },
-        {
-          "name": "_library_filter_changed",
-          "line": 1333
-        },
-        {
-          "name": "_library_restore",
-          "line": 1339
-        },
-        {
-          "name": "_library_sync",
-          "line": 1346
-        },
-        {
-          "name": "_library_action",
-          "line": 1372
-        },
-        {
-          "name": "_draw_library",
-          "line": 1405
-        },
-        {
-          "name": "_draw",
-          "line": 1447
-        },
-        {
-          "name": "_modal_open",
-          "line": 1518
-        },
-        {
-          "name": "_fit_text",
-          "line": 1521
-        },
-        {
-          "name": "_text",
-          "line": 1531
-        },
-        {
-          "name": "_small",
-          "line": 1535
-        },
-        {
-          "name": "_panel",
-          "line": 1538
-        },
-        {
-          "name": "_button",
-          "line": 1545
-        },
-        {
-          "name": "_hit",
-          "line": 1562
-        },
-        {
-          "name": "_image",
-          "line": 1565
-        },
-        {
-          "name": "_cover",
-          "line": 1584
-        },
-        {
-          "name": "_icon",
-          "line": 1592
-        },
-        {
-          "name": "_bar",
-          "line": 1600
-        },
-        {
-          "name": "_stock_bar",
-          "line": 1605
-        },
-        {
-          "name": "_amount",
-          "line": 1615
-        },
-        {
-          "name": "_time",
-          "line": 1618
-        },
-        {
-          "name": "_resource_color",
-          "line": 1625
-        },
-        {
-          "name": "_cost",
-          "line": 1628
-        },
-        {
-          "name": "_title",
-          "line": 1638
-        },
-        {
-          "name": "_loading",
-          "line": 1643
-        },
-        {
-          "name": "_header",
-          "line": 1655
-        },
-        {
-          "name": "_navbar",
-          "line": 1676
-        },
-        {
-          "name": "_draw_base",
-          "line": 1695
-        },
-        {
-          "name": "_find_job",
-          "line": 1772
-        },
-        {
-          "name": "_job",
-          "line": 1778
-        },
-        {
-          "name": "_draw_job_card",
-          "line": 1787
-        },
-        {
-          "name": "_draw_queues",
-          "line": 1807
-        },
-        {
-          "name": "_dispatch_groups",
-          "line": 1844
-        },
-        {
-          "name": "_dispatch_station",
-          "line": 1847
-        },
-        {
-          "name": "_dispatch_text",
-          "line": 1852
-        },
-        {
-          "name": "_dispatch_wait_label",
-          "line": 1861
-        },
-        {
-          "name": "_draw_dispatch_station",
-          "line": 1866
-        },
-        {
-          "name": "_draw_base_dispatch",
-          "line": 1893
-        },
-        {
-          "name": "_dispatch_destination",
-          "line": 1900
-        },
-        {
-          "name": "_dispatch_project",
-          "line": 1909
-        },
-        {
-          "name": "_draw_dispatch_job",
-          "line": 1929
-        },
-        {
-          "name": "_draw_dispatch_march",
-          "line": 1942
-        },
-        {
-          "name": "_draw_vip",
-          "line": 1952
-        },
-        {
-          "name": "_draw_sprite_polygon",
-          "line": 1996
-        },
-        {
-          "name": "_unit_recipe",
-          "line": 2008
-        },
-        {
-          "name": "_draw_factory",
-          "line": 2025
-        },
-        {
-          "name": "_factory_quote",
-          "line": 2107
-        },
-        {
-          "name": "_facility_job",
-          "line": 2110
-        },
-        {
-          "name": "_draw_industry",
-          "line": 2127
-        },
-        {
-          "name": "_draw_repair",
-          "line": 2130
-        },
-        {
-          "name": "_formation_tactics",
-          "line": 2191
-        },
-        {
-          "name": "_draw_army",
-          "line": 2197
-        },
-        {
-          "name": "_affordable",
-          "line": 2321
-        },
-        {
-          "name": "_core_texture",
-          "line": 2327
-        },
-        {
-          "name": "_core_icon",
-          "line": 2330
-        },
-        {
-          "name": "_item_icon",
-          "line": 2338
-        },
-        {
-          "name": "_inventory_entries",
-          "line": 2346
-        },
-        {
-          "name": "_draw_inventory",
-          "line": 2358
-        },
-        {
-          "name": "_inventory_details",
-          "line": 2401
-        },
-        {
-          "name": "_settlement_rewards",
-          "line": 2430
-        },
-        {
-          "name": "_cargo_label",
-          "line": 2447
-        },
-        {
-          "name": "_draw_settlement",
-          "line": 2450
-        },
-        {
-          "name": "_next_battle_target",
-          "line": 2514
-        },
-        {
-          "name": "_reward_icon",
-          "line": 2525
-        },
-        {
-          "name": "_effective_time",
-          "line": 2547
-        },
-        {
-          "name": "_eta",
-          "line": 2550
-        },
-        {
-          "name": "_tech_rect",
-          "line": 2553
-        },
-        {
-          "name": "_draw_research",
-          "line": 2556
-        },
-        {
-          "name": "_chapter_pager",
-          "line": 2635
-        },
-        {
-          "name": "_world_enemy_attributes",
-          "line": 2640
-        },
-        {
-          "name": "_research_gain_text",
-          "line": 2644
-        },
-        {
-          "name": "_flat_defense",
-          "line": 2651
-        },
-        {
-          "name": "_damage_reduction",
-          "line": 2654
-        },
-        {
-          "name": "_enemy_attribute_text",
-          "line": 2658
-        },
-        {
-          "name": "_enemy_attributes",
-          "line": 2693
-        },
-        {
-          "name": "_draw_campaign",
-          "line": 2696
-        },
-        {
-          "name": "_draw_dungeons",
-          "line": 2750
-        },
-        {
-          "name": "_core_route_details",
-          "line": 2801
-        },
-        {
-          "name": "_mini_formation",
-          "line": 2816
-        },
-        {
-          "name": "_site",
-          "line": 2826
-        },
-        {
-          "name": "_draw_world",
-          "line": 2832
-        },
-        {
-          "name": "_draw_commander",
-          "line": 2949
-        },
-        {
-          "name": "_draw_reports",
-          "line": 2981
-        },
-        {
-          "name": "_draw_settings",
-          "line": 3038
-        },
-        {
-          "name": "open_report",
-          "line": 3090
-        },
-        {
-          "name": "_battle_step",
-          "line": 3118
-        },
-        {
-          "name": "_play_hit",
-          "line": 3138
-        },
-        {
-          "name": "_same_battle_action",
-          "line": 3167
-        },
-        {
-          "name": "_next_same_action",
-          "line": 3172
-        },
-        {
-          "name": "_next_fire_interval",
-          "line": 3175
-        },
-        {
-          "name": "_hit_number_style",
-          "line": 3183
-        },
-        {
-          "name": "_apply_hit",
-          "line": 3189
-        },
-        {
-          "name": "_ground_displacement",
-          "line": 3216
-        },
-        {
-          "name": "_crater_position",
-          "line": 3219
-        },
-        {
-          "name": "_draw_battle_craters",
-          "line": 3222
-        },
-        {
-          "name": "_alive_position",
-          "line": 3241
-        },
-        {
-          "name": "_unit_position",
-          "line": 3245
-        },
-        {
-          "name": "_battle_end_time",
-          "line": 3251
-        },
-        {
-          "name": "_seek_battle_end",
-          "line": 3257
-        },
-        {
-          "name": "_volley_class",
-          "line": 3271
-        },
-        {
-          "name": "_battle_sound",
-          "line": 3277
-        },
-        {
-          "name": "_stop_battle_audio",
-          "line": 3298
-        },
-        {
-          "name": "_sync_battle_audio",
-          "line": 3302
-        },
-        {
-          "name": "_battle_pose",
-          "line": 3309
-        },
-        {
-          "name": "_shot_point",
-          "line": 3329
-        },
-        {
-          "name": "_shot_trail",
-          "line": 3358
-        },
-        {
-          "name": "_fold_y",
-          "line": 3373
-        },
-        {
-          "name": "_ground_polygon",
-          "line": 3376
-        },
-        {
-          "name": "_battle_ground",
-          "line": 3383
-        },
-        {
-          "name": "_fold_edge",
-          "line": 3400
-        },
-        {
-          "name": "_effect",
-          "line": 3403
-        },
-        {
-          "name": "_battle_position",
-          "line": 3409
-        },
-        {
-          "name": "_battle_width",
-          "line": 3415
-        },
-        {
-          "name": "_battle_done",
-          "line": 3418
-        },
-        {
-          "name": "_draw_battle_vehicle",
-          "line": 3424
-        },
-        {
-          "name": "_draw_battle_label",
-          "line": 3446
-        },
-        {
-          "name": "_wreck_in_view",
-          "line": 3466
-        },
-        {
-          "name": "_destruction_frame",
-          "line": 3470
-        },
-        {
-          "name": "_draw_wreck",
-          "line": 3476
-        },
-        {
-          "name": "_draw_destructions",
-          "line": 3492
-        },
-        {
-          "name": "_draw_volley",
-          "line": 3516
-        },
-        {
-          "name": "_draw_shot",
-          "line": 3522
-        },
-        {
-          "name": "_battle_actor_label",
-          "line": 3592
-        },
-        {
-          "name": "_battle_round_label",
-          "line": 3600
-        },
-        {
-          "name": "_battle_header",
-          "line": 3605
-        },
-        {
-          "name": "_draw_battle",
-          "line": 3630
-        },
-        {
-          "name": "_unit_guide",
-          "line": 3691
-        },
-        {
-          "name": "_report_details",
-          "line": 3714
-        },
-        {
-          "name": "_smoke_test",
-          "line": 3766
-        },
-        {
-          "name": "_battle_preview",
-          "line": 4314
-        },
-        {
-          "name": "_battle_scene_qa",
-          "line": 4330
-        },
-        {
-          "name": "_v07_qa",
-          "line": 4408
-        },
-        {
-          "name": "_dispatch_qa_click",
-          "line": 4508
-        },
-        {
-          "name": "_core_chapters_qa",
-          "line": 4522
-        },
-        {
-          "name": "_dispatch_qa",
-          "line": 4618
-        },
-        {
-          "name": "_qa_capture",
-          "line": 4752
-        },
-        {
-          "name": "_v08_qa",
-          "line": 4758
-        },
-        {
-          "name": "_v06_qa",
-          "line": 4836
-        },
-        {
-          "name": "_v09_qa",
-          "line": 4947
-        },
-        {
-          "name": "_v091_qa",
-          "line": 4989
-        },
-        {
-          "name": "_settled",
-          "line": 5081
-        },
-        {
-          "name": "_qa_drain_jobs",
-          "line": 5087
-        },
-        {
-          "name": "_v10_qa",
-          "line": 5095
-        },
-        {
-          "name": "_v11_qa",
-          "line": 5203
-        },
-        {
-          "name": "_apply_field_theme",
-          "line": 5337
-        },
-        {
-          "name": "_save_preferences",
-          "line": 5358
-        },
-        {
-          "name": "_experience_action",
-          "line": 5367
-        },
-        {
-          "name": "_missing_resources",
-          "line": 5545
-        },
-        {
-          "name": "_disabled_reason",
-          "line": 5552
-        },
-        {
-          "name": "_disabled_help",
-          "line": 5605
-        },
-        {
-          "name": "_notify_progress",
-          "line": 5620
-        },
-        {
-          "name": "_draw_rest_report",
-          "line": 5631
-        },
-        {
-          "name": "_expedition_history",
-          "line": 5678
-        },
-        {
-          "name": "_upgrade_benefits",
-          "line": 5700
-        },
-        {
-          "name": "_refit_details",
-          "line": 5724
-        },
-        {
-          "name": "_battle_advice",
-          "line": 5733
-        },
-        {
-          "name": "_step_action",
-          "line": 5739
-        },
-        {
-          "name": "_same_turn",
-          "line": 5751
-        },
-        {
-          "name": "_reserve_entries",
-          "line": 5757
-        },
-        {
-          "name": "_pattern_name",
-          "line": 5764
-        },
-        {
-          "name": "_counter_label",
-          "line": 5767
-        },
-        {
-          "name": "_draw_replacement",
-          "line": 5773
-        },
-        {
-          "name": "_compare_details",
-          "line": 5791
-        },
-        {
-          "name": "_draw_doctrine",
-          "line": 5811
-        },
-        {
-          "name": "_begin_world_deployment",
-          "line": 5838
-        },
-        {
-          "name": "_map_matches",
-          "line": 5852
-        },
-        {
-          "name": "_battle_environment",
-          "line": 5862
-        },
-        {
-          "name": "_draw_environment_border",
-          "line": 5873
-        },
-        {
-          "name": "_v12_qa",
-          "line": 5888
-        },
-        {
-          "name": "_progress_details",
-          "line": 6022
-        },
-        {
-          "name": "_filtered_reports",
-          "line": 6033
-        },
-        {
-          "name": "_rest_preview_text",
-          "line": 6047
-        },
-        {
-          "name": "_show_core_budget",
-          "line": 6058
-        },
-        {
-          "name": "_draw_objectives",
-          "line": 6070
-        },
-        {
-          "name": "_draw_presets",
-          "line": 6092
-        },
-        {
-          "name": "_draw_intel",
-          "line": 6111
-        },
-        {
-          "name": "_scout_details",
-          "line": 6150
-        },
-        {
-          "name": "_formation_power",
-          "line": 6172
-        },
-        {
-          "name": "_power_details",
-          "line": 6178
-        },
-        {
-          "name": "_counter_details",
-          "line": 6181
-        },
-        {
-          "name": "_draw_command_training",
-          "line": 6190
-        },
-        {
-          "name": "_draw_leadership_history",
-          "line": 6236
-        },
-        {
-          "name": "_leadership_record_details",
-          "line": 6262
-        },
-        {
-          "name": "_repair_all_ready",
-          "line": 6273
-        },
-        {
-          "name": "_repair_all_button",
-          "line": 6276
-        },
-        {
-          "name": "_repair_material_text",
-          "line": 6279
-        },
-        {
-          "name": "_draw_attributes",
-          "line": 6283
-        },
-        {
-          "name": "_v21_qa",
-          "line": 6329
-        },
-        {
-          "name": "_experience25_qa",
-          "line": 6417
-        },
-        {
-          "name": "_round_hud_qa",
-          "line": 6522
-        },
-        {
-          "name": "_indirect_fire_qa",
-          "line": 6584
-        },
-        {
-          "name": "_rocket_live_failure",
-          "line": 6617
-        },
-        {
-          "name": "_rocket_live_qa",
-          "line": 6622
-        },
-        {
-          "name": "_rocket_salvo_check",
-          "line": 6672
-        },
-        {
-          "name": "_combat_qa",
-          "line": 6699
-        },
-        {
-          "name": "_v19_qa",
-          "line": 6857
-        },
-        {
-          "name": "_v18_qa",
-          "line": 6987
-        },
-        {
-          "name": "_v17_qa",
-          "line": 7075
-        },
-        {
-          "name": "_v16_qa",
-          "line": 7164
-        },
-        {
-          "name": "_v15_qa",
-          "line": 7293
-        },
-        {
-          "name": "_v14_qa",
-          "line": 7394
-        },
-        {
-          "name": "_v13_qa",
-          "line": 7505
-        },
-        {
-          "name": "_district_action",
-          "line": 7640
-        },
-        {
-          "name": "_construction_block",
-          "line": 7697
-        },
-        {
-          "name": "_upgrade_progress",
-          "line": 7700
-        },
-        {
-          "name": "_construction_card",
-          "line": 7707
-        },
-        {
-          "name": "_draw_base_construction",
-          "line": 7726
-        },
-        {
-          "name": "_draw_base_research",
-          "line": 7732
-        },
-        {
-          "name": "_draw_resource_zone",
-          "line": 7738
-        },
-        {
-          "name": "_dispatch_quote",
-          "line": 7741
-        },
-        {
-          "name": "_validate_dispatch_repair",
-          "line": 7745
-        },
-        {
-          "name": "_dispatch_submit_block",
-          "line": 7752
-        },
-        {
-          "name": "_research_job_button",
-          "line": 7765
-        },
-        {
-          "name": "_draw_dispatch_arrange",
-          "line": 7773
-        },
-        {
-          "name": "_draw_prestige",
-          "line": 7821
-        },
-        {
-          "name": "_workstations26_qa",
-          "line": 7849
-        },
-        {
-          "name": "_materials27_fail",
-          "line": 8056
-        },
-        {
-          "name": "_materials27_qa",
-          "line": 8060
-        },
-        {
-          "name": "_presets271_fail",
-          "line": 8148
-        },
-        {
-          "name": "_presets271_qa",
-          "line": 8152
-        },
-        {
-          "name": "_scene_pin",
-          "line": 8218
-        },
-        {
-          "name": "_draw_district_scene",
-          "line": 8233
-        },
-        {
-          "name": "_draw_district_facility",
-          "line": 8259
-        },
-        {
-          "name": "_protection_details",
-          "line": 8316
-        },
-        {
-          "name": "_library29_fail",
-          "line": 8326
-        },
-        {
-          "name": "_library29_qa",
-          "line": 8330
-        },
-        {
-          "name": "_districts28_fail",
-          "line": 8455
-        },
-        {
-          "name": "_districts28_qa",
-          "line": 8459
-        },
-        {
-          "name": "_workshops30_fail",
-          "line": 8539
-        },
-        {
-          "name": "_workshops30_qa",
-          "line": 8543
-        },
-        {
-          "name": "_archive_type_label",
-          "line": 8647
-        },
-        {
-          "name": "_wallet_total",
-          "line": 8650
-        },
-        {
-          "name": "_return_receipt",
-          "line": 8655
-        },
-        {
-          "name": "_expeditions31_qa",
-          "line": 8665
-        },
-        {
-          "name": "_base32_check",
-          "line": 8758
-        },
-        {
-          "name": "_base32_mouse",
-          "line": 8762
-        },
-        {
-          "name": "_base32_qa",
-          "line": 8776
-        },
-        {
-          "name": "_command33_check",
-          "line": 8897
-        },
-        {
-          "name": "_command33_qa",
-          "line": 8901
-        },
-        {
-          "name": "_operations34_check",
-          "line": 8984
-        },
-        {
-          "name": "_operations34_mouse",
-          "line": 8988
-        },
-        {
-          "name": "_operations34_wheel",
-          "line": 9003
-        },
-        {
-          "name": "_operations34_qa",
-          "line": 9015
-        },
-        {
-          "name": "_research35_check",
-          "line": 9113
-        },
-        {
-          "name": "_research35_qa",
-          "line": 9117
-        },
-        {
-          "name": "_combat37_check",
-          "line": 9231
-        },
-        {
-          "name": "_combat37_qa",
-          "line": 9235
-        },
-        {
-          "name": "_research36_check",
-          "line": 9369
-        },
-        {
-          "name": "_research36_seek",
-          "line": 9373
-        },
-        {
-          "name": "_research36_qa",
-          "line": 9386
-        },
-        {
-          "name": "_campaign38_check",
-          "line": 9514
-        },
-        {
-          "name": "_campaign38_qa",
-          "line": 9518
-        },
-        {
-          "name": "_defense39_qa",
-          "line": 9636
-        }
-      ]
-    },
-    {
-      "path": "native/scripts/construction_list.gd",
-      "lines": 146,
-      "sha256": "0a6f34d0f590ff78050216fa6545295f20a86b7b04fadd0ab0178b6e7e491dda",
-      "symbols": [
-        {
-          "name": "_ready",
-          "line": 9
-        },
-        {
-          "name": "_label",
+          "name": "ready",
           "line": 28
         },
         {
-          "name": "_button",
-          "line": 37
-        },
-        {
-          "name": "_add_row",
-          "line": 55
-        },
-        {
-          "name": "_compact_cost",
-          "line": 94
-        },
-        {
-          "name": "_row_scale",
-          "line": 103
-        },
-        {
-          "name": "sync",
-          "line": 110
+          "name": "act",
+          "line": 36
         }
       ]
     },
     {
-      "path": "native/scripts/research_list.gd",
-      "lines": 54,
-      "sha256": "0c622effad537fdfdedff292c659d1b86d47f5a23c125d90bc080c7bf916612b",
+      "path": "tests/classic-combat.test.ts",
+      "group": "Vitest 测试",
+      "lines": 93,
+      "sha256": "021ae545837d81367763c8f959f0df74a9155e41c571b6eed2211bbbe446c014",
       "symbols": [
         {
-          "name": "_add_row",
-          "line": 4
+          "name": "command",
+          "line": 8
         },
         {
-          "name": "sync",
+          "name": "full",
+          "line": 10
+        }
+      ]
+    },
+    {
+      "path": "tests/combat-growth-v37.test.ts",
+      "group": "Vitest 测试",
+      "lines": 203,
+      "sha256": "e6c3749575faeeecebcf703339e5f53adf78d915d41f5293ea1e5386d0987bcc",
+      "symbols": [
+        {
+          "name": "act",
+          "line": 21
+        },
+        {
+          "name": "fresh",
+          "line": 22
+        }
+      ]
+    },
+    {
+      "path": "tests/combat-v20.test.ts",
+      "group": "Vitest 测试",
+      "lines": 191,
+      "sha256": "c29bb861bf0aa04fbdeafa8c7c1566af8224060418039f4fab392841482e0751",
+      "symbols": [
+        {
+          "name": "troops",
+          "line": 11
+        },
+        {
+          "name": "durable",
+          "line": 17
+        },
+        {
+          "name": "first",
+          "line": 19
+        },
+        {
+          "name": "act",
+          "line": 22
+        }
+      ]
+    },
+    {
+      "path": "tests/command-supply-v33.test.ts",
+      "group": "Vitest 测试",
+      "lines": 213,
+      "sha256": "2481ea5aa68cb8a370d639ab836aaad2cb2827ba2be3f6cd2259a75a8449e560",
+      "symbols": [
+        {
+          "name": "fresh",
+          "line": 12
+        },
+        {
+          "name": "act",
+          "line": 13
+        },
+        {
+          "name": "prepared",
+          "line": 14
+        }
+      ]
+    },
+    {
+      "path": "tests/core-campaign-v24.test.ts",
+      "group": "Vitest 测试",
+      "lines": 158,
+      "sha256": "b5e2fe9d1200801ad03af1350716ae11ed03755e24ea33ff078cceacc6eda7ed",
+      "symbols": [
+        {
+          "name": "fresh",
           "line": 11
         }
       ]
     },
     {
-      "path": "native/scripts/rest_summary.gd",
-      "lines": 141,
-      "sha256": "c64c2441b698e5f38dcf9344e674bd833974d713dc28c09e868ef5659d804400",
+      "path": "tests/defense-v39.test.ts",
+      "group": "Vitest 测试",
+      "lines": 152,
+      "sha256": "d3979a17216d80a1d3096a642fff59c77debf8326891bbe215eb17e8ca2b3340",
       "symbols": [
         {
-          "name": "_ready",
-          "line": 10
-        },
-        {
-          "name": "_label",
-          "line": 47
-        },
-        {
-          "name": "_input",
-          "line": 57
-        },
-        {
-          "name": "show_summary",
-          "line": 66
-        },
-        {
-          "name": "_fit_panel",
-          "line": 128
+          "name": "hit",
+          "line": 21
         }
       ]
     },
     {
-      "path": "native/scripts/quantity_format.gd",
-      "lines": 25,
-      "sha256": "239460e22c0ad840bba9c6243441f8d9aaee0d6f8f17fd3c6360c12ceeff1ec7",
-      "symbols": []
+      "path": "tests/deployment.test.ts",
+      "group": "Vitest 测试",
+      "lines": 126,
+      "sha256": "21a0e2c294afc14d93a1e9322931c5b30fea0024312c7c6cff0b07b88e0c71ef",
+      "symbols": [
+        {
+          "name": "fresh",
+          "line": 17
+        },
+        {
+          "name": "snapshot",
+          "line": 18
+        }
+      ]
     },
     {
-      "path": "native/build.mjs",
+      "path": "tests/dispatch.test.ts",
+      "group": "Vitest 测试",
+      "lines": 209,
+      "sha256": "4c9da40b8f80789264b0c9d95277ff96fb2123e4bef42c4c9870e1b235a02851",
+      "symbols": [
+        {
+          "name": "act",
+          "line": 10
+        },
+        {
+          "name": "ready",
+          "line": 12
+        },
+        {
+          "name": "busy",
+          "line": 26
+        },
+        {
+          "name": "station",
+          "line": 39
+        }
+      ]
+    },
+    {
+      "path": "tests/districts-v28.test.ts",
+      "group": "Vitest 测试",
+      "lines": 131,
+      "sha256": "388ca27626a63ef91c3ededde265a60094df9d083c989b4038d6c4382410d6ab",
+      "symbols": [
+        {
+          "name": "act",
+          "line": 16
+        }
+      ]
+    },
+    {
+      "path": "tests/economy-world-v18.test.ts",
+      "group": "Vitest 测试",
+      "lines": 293,
+      "sha256": "b7367a00f2870c4ec3fb03e548cd7d8be0de973534ec0d008209b63113d45b75",
+      "symbols": [
+        {
+          "name": "act",
+          "line": 33
+        },
+        {
+          "name": "state",
+          "line": 34
+        },
+        {
+          "name": "hrs",
+          "line": 44
+        },
+        {
+          "name": "economicValue",
+          "line": 46
+        },
+        {
+          "name": "stock",
+          "line": 57
+        }
+      ]
+    },
+    {
+      "path": "tests/engine.test.ts",
+      "group": "Vitest 测试",
+      "lines": 493,
+      "sha256": "810cf094e8a2385418d1f9bfb4800935756cc272e77dbea50df184f7669dfad4",
+      "symbols": [
+        {
+          "name": "game",
+          "line": 23
+        },
+        {
+          "name": "command",
+          "line": 24
+        },
+        {
+          "name": "grant",
+          "line": 26
+        },
+        {
+          "name": "normalized",
+          "line": 30
+        },
+        {
+          "name": "configure",
+          "line": 31
+        }
+      ]
+    },
+    {
+      "path": "tests/expeditions-v31.test.ts",
+      "group": "Vitest 测试",
+      "lines": 187,
+      "sha256": "e5f5ce2a2944bf94b7e762f0214be2f28dd31fcd31174d2fdc358bb9fec08db4",
+      "symbols": [
+        {
+          "name": "act",
+          "line": 10
+        },
+        {
+          "name": "gathering",
+          "line": 11
+        }
+      ]
+    },
+    {
+      "path": "tests/experience.test.ts",
+      "group": "Vitest 测试",
+      "lines": 189,
+      "sha256": "105a853e3644f733ae2cc586b00744b754aa89cb90fa08e1bed55c15e404bf91",
+      "symbols": [
+        {
+          "name": "game",
+          "line": 17
+        },
+        {
+          "name": "act",
+          "line": 19
+        },
+        {
+          "name": "worldSave",
+          "line": 21
+        }
+      ]
+    },
+    {
+      "path": "tests/growth-v17.test.ts",
+      "group": "Vitest 测试",
+      "lines": 220,
+      "sha256": "dfb0c96a59c98d74c7522f2a3b97a4c03c5c3c2febade69b1c6d673eb4015d00",
+      "symbols": [
+        {
+          "name": "act",
+          "line": 30
+        },
+        {
+          "name": "state",
+          "line": 31
+        }
+      ]
+    },
+    {
+      "path": "tests/industry.test.ts",
+      "group": "Vitest 测试",
+      "lines": 215,
+      "sha256": "fa3f5f17001860c8786eb26e47a862831c5f0c4644cd29eb45efff19721e2d37",
+      "symbols": [
+        {
+          "name": "act",
+          "line": 10
+        },
+        {
+          "name": "base",
+          "line": 11
+        },
+        {
+          "name": "built",
+          "line": 16
+        }
+      ]
+    },
+    {
+      "path": "tests/library-research-v29.test.ts",
+      "group": "Vitest 测试",
+      "lines": 126,
+      "sha256": "9849409d036d0f2423b6c3d0ad5d4fbd9182b778dedb028ee2fa3bcca0bf1a63",
+      "symbols": [
+        {
+          "name": "article",
+          "line": 14
+        },
+        {
+          "name": "previousCost",
+          "line": 20
+        },
+        {
+          "name": "ready",
+          "line": 30
+        }
+      ]
+    },
+    {
+      "path": "tests/library.test.ts",
+      "group": "Vitest 测试",
       "lines": 97,
-      "sha256": "f78edefbc36a24b6effc2c1069d5a1d209b6d50477250273b1337530acf907eb",
+      "sha256": "d886800a989cd298517e91f2b2e99c293994e29e1c8f33806ded34d9bcea26ae",
+      "symbols": [
+        {
+          "name": "article",
+          "line": 13
+        }
+      ]
+    },
+    {
+      "path": "tests/logistics-v15.test.ts",
+      "group": "Vitest 测试",
+      "lines": 220,
+      "sha256": "ab74a4cde1f9793bd7cc1513148e1c77b13039b63d82e12a8ba360756d1f41d9",
+      "symbols": [
+        {
+          "name": "act",
+          "line": 14
+        },
+        {
+          "name": "fixture",
+          "line": 15
+        },
+        {
+          "name": "damage",
+          "line": 26
+        }
+      ]
+    },
+    {
+      "path": "tests/materials-v27.test.ts",
+      "group": "Vitest 测试",
+      "lines": 142,
+      "sha256": "7b71b602685d13a6472485b06132649b6801a5e613a1296e1545f4e89b1ad265",
+      "symbols": [
+        {
+          "name": "act",
+          "line": 11
+        },
+        {
+          "name": "rich",
+          "line": 12
+        }
+      ]
+    },
+    {
+      "path": "tests/native.test.ts",
+      "group": "Vitest 测试",
+      "lines": 470,
+      "sha256": "d53dbb1b2da9fe0ef55d5f3b6ae6dcdf401170cadc3f6bba7feab5a2e8112150",
+      "symbols": [
+        {
+          "name": "make",
+          "line": 47
+        }
+      ]
+    },
+    {
+      "path": "tests/operations-v34.test.ts",
+      "group": "Vitest 测试",
+      "lines": 147,
+      "sha256": "bfa2ddf48701c5ebaf5abb3fc2ed695dd2d16a2cf75eb548046d09f4a3bf885e",
+      "symbols": [
+        {
+          "name": "ready",
+          "line": 16
+        },
+        {
+          "name": "act",
+          "line": 25
+        }
+      ]
+    },
+    {
+      "path": "tests/overview-v25.test.ts",
+      "group": "Vitest 测试",
+      "lines": 58,
+      "sha256": "31bcee1a0dc8bd5a6106ce6ae79d60ed4e5c39b55b5f9d5d7d3b65b341b18851",
       "symbols": []
     },
     {
-      "path": "native/dev.mjs",
-      "lines": 24,
-      "sha256": "f60c5ecb52c6fcf5c5a2c066a5101cf6312ecf67373fe55cbe4bcf01562498c4",
+      "path": "tests/overview.test.ts",
+      "group": "Vitest 测试",
+      "lines": 163,
+      "sha256": "7ae735069d3042ae3c643648d6480829328c4d222f6758c4c33c339bdf857f02",
+      "symbols": [
+        {
+          "name": "game",
+          "line": 10
+        },
+        {
+          "name": "find",
+          "line": 22
+        }
+      ]
+    },
+    {
+      "path": "tests/pacing-v19.test.ts",
+      "group": "Vitest 测试",
+      "lines": 217,
+      "sha256": "fa30b236ed3dfdfb81ac424274e8f41e678f6f7c17bf77c2119ca2f53071faac",
+      "symbols": [
+        {
+          "name": "act",
+          "line": 28
+        },
+        {
+          "name": "state",
+          "line": 29
+        }
+      ]
+    },
+    {
+      "path": "tests/planning.test.ts",
+      "group": "Vitest 测试",
+      "lines": 176,
+      "sha256": "e1721322bf410746f2276a27a4fd5431cf6445fe429e258784fa9689c2af74a7",
+      "symbols": [
+        {
+          "name": "act",
+          "line": 17
+        },
+        {
+          "name": "rich",
+          "line": 18
+        },
+        {
+          "name": "stock",
+          "line": 26
+        }
+      ]
+    },
+    {
+      "path": "tests/preset-loading.test.ts",
+      "group": "Vitest 测试",
+      "lines": 182,
+      "sha256": "3cad6c2869f0d83fc4e6e4ae3531b33528b413f0d508c49f578a48778d6727c3",
+      "symbols": [
+        {
+          "name": "act",
+          "line": 17
+        },
+        {
+          "name": "fixture",
+          "line": 18
+        }
+      ]
+    },
+    {
+      "path": "tests/progression-v14.test.ts",
+      "group": "Vitest 测试",
+      "lines": 308,
+      "sha256": "52066d9f109202af658ddd0a2756e0671eeb7aabb1294652dfcf4e28a97158f4",
+      "symbols": [
+        {
+          "name": "act",
+          "line": 36
+        },
+        {
+          "name": "game",
+          "line": 37
+        },
+        {
+          "name": "grant",
+          "line": 38
+        }
+      ]
+    },
+    {
+      "path": "tests/research-economy.test.ts",
+      "group": "Vitest 测试",
+      "lines": 305,
+      "sha256": "074e1383bde80cc5e4a1f72943cb7c309a10cc0b9ebefc333e9094c4eb9370d4",
+      "symbols": [
+        {
+          "name": "act",
+          "line": 18
+        },
+        {
+          "name": "rich",
+          "line": 19
+        },
+        {
+          "name": "stable",
+          "line": 26
+        }
+      ]
+    },
+    {
+      "path": "tests/resilience.test.ts",
+      "group": "Vitest 测试",
+      "lines": 180,
+      "sha256": "33068402aa63be49f7feb8a4ddf05d94bf4f84857b5dd5ba3f499b9ad293f9c1",
+      "symbols": [
+        {
+          "name": "base",
+          "line": 7
+        },
+        {
+          "name": "apply",
+          "line": 9
+        },
+        {
+          "name": "recheck",
+          "line": 10
+        }
+      ]
+    },
+    {
+      "path": "tests/rpc-optimization.test.ts",
+      "group": "Vitest 测试",
+      "lines": 249,
+      "sha256": "07fffa2469ae2bdd4095b6f0afe32acb626802b9779431946257ee82b3a88b4a",
+      "symbols": [
+        {
+          "name": "make",
+          "line": 11
+        },
+        {
+          "name": "wire",
+          "line": 28
+        }
+      ]
+    },
+    {
+      "path": "tests/singleplayer.test.ts",
+      "group": "Vitest 测试",
+      "lines": 363,
+      "sha256": "b984c19c82a0215abdadfa81cb0b82083060e8375c8e199959769a4fde183b2e",
+      "symbols": [
+        {
+          "name": "act",
+          "line": 45
+        },
+        {
+          "name": "normalize",
+          "line": 47
+        }
+      ]
+    },
+    {
+      "path": "tests/storage.test.ts",
+      "group": "Vitest 测试",
+      "lines": 74,
+      "sha256": "18f0c7929e8ea30b5e6bb26f9c9303a736f66388ab3a3fd292732d3e5c80a40d",
       "symbols": []
     },
     {
-      "path": "native/project.godot",
-      "lines": 29,
-      "sha256": "221e4abe70f5e08189197752fc8310dfeef206ecc6df1dca4de09a913978fc85",
+      "path": "tests/tank-targets-v22.test.ts",
+      "group": "Vitest 测试",
+      "lines": 98,
+      "sha256": "94e2e3b2e8cdb280e09874832c7f7597a11d5ce8fdd3f97eab4132c2ed052a12",
       "symbols": []
     },
     {
-      "path": "design/classic-prototype-rules.json",
-      "lines": 1402,
-      "sha256": "3443b517394248a0fb910c79bbb5442b73dab60dbef59abcda219ad028be8097",
+      "path": "tests/unlocks-v21.test.ts",
+      "group": "Vitest 测试",
+      "lines": 141,
+      "sha256": "9600c183bf12aa33dbf9ee09e4e2573b802c6d87852390c91adb01367f50b357",
+      "symbols": [
+        {
+          "name": "act",
+          "line": 11
+        },
+        {
+          "name": "ready",
+          "line": 12
+        },
+        {
+          "name": "level",
+          "line": 24
+        }
+      ]
+    },
+    {
+      "path": "tests/vip.test.ts",
+      "group": "Vitest 测试",
+      "lines": 257,
+      "sha256": "977c6f66c4197e9bc0c9cec418e2866afa6a6deed956aa793c741a281ad88b97",
+      "symbols": [
+        {
+          "name": "run",
+          "line": 23
+        },
+        {
+          "name": "base",
+          "line": 26
+        }
+      ]
+    },
+    {
+      "path": "tests/workshops-v30.test.ts",
+      "group": "Vitest 测试",
+      "lines": 125,
+      "sha256": "5210ac1c7d08778d1cc9a0d41f1419d3ab884ad8ed1b4e86df6c3bfeba090d7d",
+      "symbols": [
+        {
+          "name": "ready",
+          "line": 13
+        }
+      ]
+    },
+    {
+      "path": "tests/workstations-v26.test.ts",
+      "group": "Vitest 测试",
+      "lines": 200,
+      "sha256": "8c133a0bba18368f6e273a2e6b3fcc96b9beef9a8c159cc03049c73c8e791cf7",
+      "symbols": [
+        {
+          "name": "act",
+          "line": 13
+        },
+        {
+          "name": "ready",
+          "line": 14
+        }
+      ]
+    },
+    {
+      "path": "tsconfig.json",
+      "group": "构建、配置、规则数据与说明",
+      "lines": 16,
+      "sha256": "921fe8bc2ead7397aca9523925f4b3173b4b3cfcd1eeec847cf8c083915a2ab2",
       "symbols": []
     },
     {
-      "path": "package.json",
-      "lines": 42,
-      "sha256": "120522505974e44638cf20926763ce65c1746b5c9e5f4c18dbb609b7e870136b",
+      "path": "vite.config.ts",
+      "group": "构建、配置、规则数据与说明",
+      "lines": 10,
+      "sha256": "9623fd8a7613d73307fd4d924d91a60b36e7f1bd39de188d5cc27e78529e09b5",
       "symbols": []
     }
   ]
