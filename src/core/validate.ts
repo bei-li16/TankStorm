@@ -27,18 +27,27 @@ const one =
   (v, p) => {
     if (!values.includes(v as string)) bad(p);
   };
-const obj =
-  (fields: Record<string, Check>, optional: string[] = []): Check =>
-  (v, p) => {
+const obj = (fields: Record<string, Check>, optional: string[] = []): Check => {
+  const entries = Object.entries(fields).map(([key, check]) => ({
+    key,
+    check,
+    optional: optional.includes(key),
+  }));
+  return (v, p) => {
     if (!v || typeof v !== 'object' || Array.isArray(v)) bad(p);
     const o = v as Record<string, unknown>;
-    for (const key of Object.keys(o))
-      if (key === '__proto__' || key === 'constructor' || key === 'prototype') bad(p);
-    for (const [k, check] of Object.entries(fields)) {
-      if (optional.includes(k) && o[k] === undefined) continue;
+    if (
+      Object.hasOwn(o, '__proto__') ||
+      Object.hasOwn(o, 'constructor') ||
+      Object.hasOwn(o, 'prototype')
+    )
+      bad(p);
+    for (const { key: k, check, optional } of entries) {
+      if (optional && o[k] === undefined) continue;
       check(o[k], `${p}.${k}`);
     }
   };
+};
 const list =
   (check: Check, max = 10000, min = 0): Check =>
   (v, p) => {
@@ -69,9 +78,10 @@ const cost: Check = (v, p) => {
   record(integer, 6)(v, p);
   if (Object.keys(v as object).some((k) => !currencyKeys.includes(k))) bad(p);
 };
+const troop = obj({ unitId: unit, count: num(1, Number.MAX_SAFE_INTEGER) });
 const formation = list(
   (v, p) => {
-    if (v !== null) obj({ unitId: unit, count: num(1, Number.MAX_SAFE_INTEGER) })(v, p);
+    if (v !== null) troop(v, p);
   },
   6,
   6,
@@ -329,7 +339,6 @@ const schema = obj({
   ),
   home: coordinate,
   intel: record(obj({ at: time, guards: formation, reserve: integer, wallet }), 100),
-  reports: list(report, REPORT_LIMIT),
   cleared: list(num(0, stageNames.length - 1), stageNames.length),
   commander: obj({
     xp: integer,
@@ -345,9 +354,12 @@ const schema = obj({
   receipts: record(obj({ signature: str(10000), result: str(1000), revision: integer })),
   notices: list(obj({ id: integer, at: time, text: str(1000) }), 60),
 });
-export function validateShape(value: unknown) {
+export function validateShape(value: unknown, verified?: WeakSet<object>) {
   schema(value, 'save');
   const ext = value as Record<string, any>;
+  list((v, p) => {
+    if (!verified?.has(v as object)) report(v, p);
+  }, REPORT_LIMIT)(ext.reports, 'save.reports');
   if (ext.commandVersion !== undefined) one([1])(ext.commandVersion, 'save.commandVersion');
   if (ext.prestigeFloor !== undefined)
     num(1, Number.MAX_SAFE_INTEGER)(ext.prestigeFloor, 'save.prestigeFloor');

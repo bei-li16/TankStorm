@@ -5,6 +5,9 @@ var host
 var rows: Dictionary = {}
 var column = VBoxContainer.new()
 var update_key = ""
+var row_style=StyleBoxFlat.new()
+var button_styles={}
+var prepared=false
 
 func _ready():
 	position = Vector2(1207,215)
@@ -24,6 +27,16 @@ func _ready():
 		thumb.bg_color=Color("aa955d")
 		thumb.set_content_margin_all(5)
 		get_v_scroll_bar().add_theme_stylebox_override(key,thumb)
+	row_style.bg_color=Color("172522")
+	row_style.border_color=Color("3b4c47")
+	row_style.set_border_width_all(1)
+	row_style.set_content_margin_all(4)
+	for key in ["normal","hover","pressed","disabled","focus"]:
+		var style=host.theme.get_stylebox(key,"Button").duplicate()
+		style.set_content_margin_all(4)
+		style.content_margin_top=2
+		style.content_margin_bottom=2
+		button_styles[key]=style
 
 func _label(parent,heavy=false):
 	var label=Label.new()
@@ -41,12 +54,8 @@ func _button(parent,id,data):
 	button.clip_text=true
 	button.set_meta("action",id)
 	button.set_meta("data",data)
-	for key in ["normal","hover","pressed","disabled","focus"]:
-		var style=host.theme.get_stylebox(key,"Button").duplicate()
-		style.set_content_margin_all(4)
-		style.content_margin_top=2
-		style.content_margin_bottom=2
-		button.add_theme_stylebox_override(key,style)
+	for key in button_styles:
+		button.add_theme_stylebox_override(key,button_styles[key])
 	button.pressed.connect(func():
 		if not host._command_pending(): host._action(button.get_meta("action"),button.get_meta("data")))
 	parent.add_child(button)
@@ -56,12 +65,7 @@ func _add_row(id):
 	var panel=PanelContainer.new()
 	panel.custom_minimum_size=Vector2(0,110)
 	panel.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	var style=StyleBoxFlat.new()
-	style.bg_color=Color("172522")
-	style.border_color=Color("3b4c47")
-	style.set_border_width_all(1)
-	style.set_content_margin_all(4)
-	panel.add_theme_stylebox_override("panel",style)
+	panel.add_theme_stylebox_override("panel",row_style)
 	column.add_child(panel)
 	var box=VBoxContainer.new()
 	box.add_theme_constant_override("separation",3)
@@ -76,6 +80,8 @@ func _add_row(id):
 	status.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
 	var effect=_label(box)
 	var cost=_label(box)
+	effect.add_theme_color_override("font_color",host.GOLD)
+	cost.add_theme_color_override("font_color",host.TEXT)
 	cost.text_overrun_behavior=TextServer.OVERRUN_NO_TRIMMING
 	cost.max_lines_visible=2
 	var actions=HBoxContainer.new()
@@ -101,15 +107,28 @@ func _compact_cost(cost):
 	return " · ".join(values.slice(0,3))+"\n"+(" · ".join(values.slice(3)) if values.size()>3 else " ")
 
 func _row_scale(parts):
+	if parts.get("scaled")==host.ui_scale: return
+	parts.scaled=host.ui_scale
 	for name in ["title","effect","cost","status","upgrade","view","speed"]:
 		parts[name].add_theme_font_size_override("font_size",int(round((17 if name=="title" else 14 if name in ["upgrade","view","speed"] else 12)*host.ui_scale)))
 	# Reserve both material lines even for projects with fewer resource types.
 	parts.cost.custom_minimum_size.y=ceil(32*host.ui_scale)
 	parts.effect.custom_minimum_size.y=ceil(17*host.ui_scale)
 
+# Spread the one-off creation of scroll controls across idle base frames.
+# Visible lists still populate synchronously, including when opened immediately.
+func _prepare(entries):
+	if rows.size()<entries.size():
+		_add_row(entries[rows.size()].id)
+	prepared=rows.size()==entries.size()
+
 func sync():
 	visible=host.screen=="base" and host.base_panel=="construction" and not host.s.is_empty() and not host._modal_open()
-	if not visible: return
+	if not visible:
+		if not prepared and host.screen=="base" and host.base_panel=="dispatch" and host.info.has("construction"):
+			_prepare(host.info.construction)
+		return
+	prepared=true
 	var key=str(host.s.revision)+":"+str(host._command_pending())+":"+str(host.ui_scale)
 	if key==update_key: return
 	update_key=key
@@ -120,12 +139,10 @@ func sync():
 		var block=host._construction_block(row)
 		parts.title.text=row.name+" · Lv.%d%s"%[row.level," / 满级" if maxed else ""]
 		parts.effect.text="已满级 · 收益持续生效" if maxed else "升至 %d 级 · 工时 %s"%[row.level+1,host._time(host._effective_time(row.booked.duration) if row.booked!=null else row.duration)]
-		parts.effect.add_theme_color_override("font_color",host.GOLD)
 		parts.effect.tooltip_text=parts.effect.text
 		var cost=row.booked.unitCost if row.booked!=null else row.cost
 		parts.cost.text="满级设施无需再升级\n " if maxed else _compact_cost(cost)
 		parts.cost.tooltip_text=("已付材料：" if row.booked!=null else "所需材料：")+host._cost_text(cost)
-		parts.cost.add_theme_color_override("font_color",host.TEXT)
 		parts.upgrade.text="施工中" if row.booked!=null else "已满级" if maxed else "直接升级"
 		parts.upgrade.disabled=block!="" or host._command_pending()
 		parts.upgrade.tooltip_text=block if block!="" else "点击立即扣除显示的材料并开始施工"
@@ -137,7 +154,7 @@ func sync():
 			parts.status.text="剩余 "+host._time(row.booked.remainingMs)
 			parts.status.add_theme_color_override("font_color",host.GREEN)
 			parts.speed.text="免费完成" if row.booked.acceleration==0 else "%s 金币加速"%host._amount(row.booked.acceleration)
-			parts.speed.tooltip_text="立即完成，消耗 %d 金币"%row.booked.acceleration
+			parts.speed.tooltip_text="金币不足，还缺 %s"%host._amount(row.booked.acceleration-host.s.wallet.gold) if host.s.wallet.gold<row.booked.acceleration else "立即完成，消耗 %d 金币"%row.booked.acceleration
 			parts.speed.set_meta("action","accelerate:"+str(int(row.booked.seq)))
 			parts.speed.set_meta("data",{"seq":row.booked.seq})
 			parts.speed.disabled=host.s.wallet.gold<row.booked.acceleration or host._command_pending()

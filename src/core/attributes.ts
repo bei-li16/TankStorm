@@ -1,18 +1,21 @@
 import { army, commanderStats } from './battle';
-import { unitList, units } from './content';
+import { techNames, unitList, units } from './content';
 import { flatDefenseFactor, powerOverview, tierPower, unitPower } from './power';
 import { defenseReduction, defenseStats } from './combat_research';
 import type { Formation, GameState } from './types';
 
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
+const baseModels = Object.fromEntries(
+  unitList.map(({ unitId }) => [unitId, army([{ unitId, count: 1 }])[0]]),
+);
 // The power formula is multiplicative. Allocate its gain using log weights so
 // interaction effects are shared without depending on arbitrary table order.
-export function unitAttributes(s: GameState, unitId: string) {
-  const base = army([{ unitId, count: 1 }])[0],
+export function unitAttributes(s: GameState, unitId: string, score?: number) {
+  const base = baseModels[unitId],
     st = army([{ unitId, count: 1 }], s.tech, s.commander.attackSkill, s.commander)[0];
   const baseline = tierPower[units[unitId].tier - 1],
     tactics = commanderStats(s.tech, s.commander),
-    power = unitPower(st, tactics);
+    power = score ?? unitPower(st, tactics);
   const hit = clamp(0.95 + st.accuracy / 10000, 0.1, 1),
     crit = clamp(0.1 + st.crit / 10000, 0, 0.75);
   const enemyHit = clamp(0.95 - st.evasion / 10000, 0.1, 1),
@@ -78,17 +81,17 @@ export function unitAttributes(s: GameState, unitId: string) {
     tactics.extraFire,
   ];
   const sources = [
-    `攻击科技 ${s.tech.attack} / 弹道 ${s.tech.ballistics} / 战术 ${s.commander.attackSkill} / 声望军衔`,
-    `生命科技 ${s.tech.hp} / 装甲加固 ${s.tech.armorPlating} / 声望军衔`,
-    `稳定瞄准 ${s.tech.accuracy ?? 0}；对手闪避另扣`,
-    `规避机动 ${s.tech.evasion ?? 0}`,
-    `弱点锁定 ${s.tech.critical ?? 0}；光环另计`,
-    `毁伤强化 ${s.tech.criticalDamage ?? 0}；基础+50%`,
-    `抗爆装甲 ${s.tech.armorResistance ?? 0}；减少暴击率`,
-    `车型基础 ${base.defense} / 反应装甲 ${s.tech.armorPlating}；每级+2%基础防御`,
-    `纵深防护 ${s.tech.defense ?? 0}；减伤评级 ${defenseStats(st).rating}`,
-    `机动 ${s.tech.march} / 战场预判 ${s.commander.initiativeSkill ?? 0}`,
-    `弹道 ${s.tech.ballistics} / 连击指挥 ${s.commander.extraFireSkill ?? 0}`,
+    `${techNames.attack} ${s.tech.attack} / ${techNames.ballistics} ${s.tech.ballistics} / 战术指挥 ${s.commander.attackSkill} / 声望`,
+    `${techNames.hp} ${s.tech.hp} / ${techNames.armorPlating} ${s.tech.armorPlating} / 声望`,
+    `${techNames.accuracy} ${s.tech.accuracy ?? 0}；对手闪避另扣`,
+    `${techNames.evasion} ${s.tech.evasion ?? 0}`,
+    `${techNames.critical} ${s.tech.critical ?? 0}；光环另计`,
+    `${techNames.criticalDamage} ${s.tech.criticalDamage ?? 0}；基础+50%`,
+    `${techNames.armorResistance} ${s.tech.armorResistance ?? 0}；减少暴击率`,
+    `车型基础 ${base.defense} / ${techNames.armorPlating} ${s.tech.armorPlating}；每级+2%基础防御`,
+    `${techNames.defense} ${s.tech.defense ?? 0}；减伤评级 ${defenseStats(st).rating}`,
+    `${techNames.march} ${s.tech.march} / 战场预判 ${s.commander.initiativeSkill ?? 0}`,
+    `${techNames.ballistics} ${s.tech.ballistics} / 连击指挥 ${s.commander.extraFireSkill ?? 0}`,
   ];
   return {
     unitId,
@@ -105,10 +108,15 @@ export function unitAttributes(s: GameState, unitId: string) {
     })),
   };
 }
-export function attributeSheet(s: GameState, formation: Formation) {
-  const byUnit = Object.fromEntries(unitList.map((u) => [u.unitId, unitAttributes(s, u.unitId)]));
-  const p = powerOverview(s, formation),
-    best = byUnit[p.bestUnit];
+export function attributeSheet(
+  s: GameState,
+  formation: Formation,
+  p = powerOverview(s, formation),
+) {
+  const byUnit = Object.fromEntries(
+    unitList.map(({ unitId }) => [unitId, unitAttributes(s, unitId, p.units[unitId])]),
+  );
+  const best = byUnit[p.bestUnit];
   const sum = (pick: (u: ReturnType<typeof unitAttributes>) => number) =>
     formation.reduce((n, v) => n + (v ? pick(byUnit[v.unitId]) * v.count : 0), 0);
   return {
@@ -117,7 +125,14 @@ export function attributeSheet(s: GameState, formation: Formation) {
       power: p.current,
       base: sum((u) => u.base),
       capacity: 0,
-      rows: best.rows.map((r, i) => ({ ...r, delta: sum((u) => u.rows[i].delta) })),
+      rows: best.rows.map((r, i) => ({
+        ...r,
+        source:
+          r.id === 'defense'
+            ? `各车型基础防御 / ${techNames.armorPlating} ${s.tech.armorPlating}，每级 +2%`
+            : r.source,
+        delta: sum((u) => u.rows[i].delta),
+      })),
     },
     ceiling: {
       power: p.ceiling,

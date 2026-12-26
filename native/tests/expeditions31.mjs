@@ -36,6 +36,9 @@ const npc=s.world.find(t=>t.kind==='npc');npc.guards=[{unitId:'tank_t1',count:1}
 s=act(s,{type:'march',targetId:npc.id,mission:'raid'});s=act(s,{type:'rest',minutes:60});
 s.world[0].guards=[{unitId:'tank_t1',count:1},null,null,null,null,null];
 s=act(s,{type:'march',targetId:'site-0',mission:'gather'});s=advance(s,s.marches[0].dueAt);
+// Larger deposits can now take over 20 hours. Test the last four hours of
+// actual gathering, then the original eight-hour rest through return.
+s=advance(s,Math.max(s.now,s.marches[0].dueAt-4*3600000));
 s.timeOffset=Math.max(0,s.now-Date.now());
 s.intel['site-0']={at:s.now,guards:s.world[0].guards,reserve:s.world[0].reserve,wallet:s.world[0].wallet};
 assertState(s);writeFileSync('artifacts/native-v31/ready-save.json',await exportSave(s));

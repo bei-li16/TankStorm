@@ -35,6 +35,13 @@ const buildDate = new Intl.DateTimeFormat('en-CA', {
 syncVersion(root + '/native/project.godot', [
   [/^config\/build_date="[^"]*"/m, `config/build_date="${buildDate}"`],
 ]);
+syncVersion(root + '/native/PLAYER_GUIDE.txt', [
+  [
+    /^坦克风云 · 经典归来  \/  Windows 单机版 [\d.]+/m,
+    `坦克风云 · 经典归来  /  Windows 单机版 ${version}`,
+  ],
+  [/^本版构建日期：\d{4}-\d{2}-\d{2}/m, `本版构建日期：${buildDate}`],
+]);
 const folder = 'TankStorm-v' + version;
 const out = resolve(root, 'release', folder);
 mkdirSync(out + '/runtime', { recursive: true });

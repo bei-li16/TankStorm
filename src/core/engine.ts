@@ -541,8 +541,8 @@ function finishJob(s: GameState, job: Job) {
 }
 export type ResourceAccounting = { generated: Cost; capacityLimited: Resource[] };
 function grow(s: GameState, elapsed: number, accounting?: ResourceAccounting) {
+  const cap = capacity(s);
   for (const r of resources) {
-    const cap = capacity(s);
     if (s.wallet[r] >= cap) {
       if (accounting && elapsed > 0 && !accounting.capacityLimited.includes(r))
         accounting.capacityLimited.push(r);
@@ -758,12 +758,47 @@ function advanceInPlace(s: GameState, target: number, accounting?: ResourceAccou
     } else settleWorld(s);
   }
 }
+// The native host keeps settled replays read-only. Only reports that have passed
+// structural AND semantic validation, then been recursively frozen by this module,
+// may be shared across transactions. A parsed file always contains fresh identities.
+const sealedReports = new WeakSet<BattleReport>();
+function freezeSnapshot(value: unknown) {
+  if (value && typeof value === 'object') {
+    for (const child of Object.values(value)) freezeSnapshot(child);
+    Object.freeze(value);
+  }
+}
+export function sealReports(s: GameState) {
+  assertState(s);
+  for (const r of s.reports) {
+    if (sealedReports.has(r)) continue;
+    freezeSnapshot(r);
+    sealedReports.add(r);
+  }
+}
+// The archive is plain save JSON. Copies of mutable replays retain all optional
+// and future fields. The common leaf is a flat shot, action or vehicle object.
+function cloneRecord<T>(value: T): T {
+  if (!value || typeof value !== 'object') return value;
+  if (Array.isArray(value)) return value.map(cloneRecord) as T;
+  const copy = { ...value };
+  for (const k in copy) if (typeof copy[k] === 'object') copy[k] = cloneRecord(copy[k]);
+  return copy;
+}
+function transactionCopy(state: GameState): GameState {
+  if (!state.reports.length) return structuredClone(state);
+  const { reports, ...live } = state;
+  return {
+    ...structuredClone(live),
+    reports: reports.map((r) => (sealedReports.has(r) ? r : cloneRecord(r))),
+  };
+}
 export function advance(
   state: GameState,
   time: number,
   accounting?: ResourceAccounting,
 ): GameState {
-  const s = structuredClone(state);
+  const s = transactionCopy(state);
   advanceInPlace(s, time, accounting);
   s.revision++;
   return s;
@@ -782,7 +817,7 @@ export function execute(
     return { state, result: receipt.result };
   }
   if (expectedRevision !== state.revision) fail('存档已更新，请重试');
-  const s = structuredClone(state);
+  const s = transactionCopy(state);
   advanceInPlace(s, time);
   let result = '操作完成';
   let accounting: ResourceAccounting | undefined;
@@ -1237,7 +1272,7 @@ export function execute(
   return { state: s, result, accounting };
 }
 export function assertState(s: GameState) {
-  validateShape(s);
+  validateShape(s, sealedReports);
   if (s.honors && new Set(s.honors.map((h) => h.id)).size !== s.honors.length) fail('重复挑战荣誉');
   if (!s || s.schema !== 1 || s.ruleset !== RULESET) fail('此存档版本不受支持');
   if (s.arsenal) {
@@ -1489,6 +1524,7 @@ export function assertState(s: GameState) {
     validF(p.formation);
   }
   for (const r of s.reports) {
+    if (sealedReports.has(r)) continue;
     const recordedHp = r.initial.map((team) => new Map(team.map((st) => [st.slot, st.totalHp])));
     for (const e of r.events) {
       if (e.ground) {

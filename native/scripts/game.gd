@@ -23,6 +23,24 @@ var s: Dictionary = {}
 var info: Dictionary = {}
 var catalog: Dictionary = {}
 var textures: Dictionary = {}
+var warm_key := ""
+var warm_resume_at := 0.0
+var warm_queue := ["district_resources","district_industry","worldmap","district_command",
+	"tank-tiers","tank_core7","battle_tank","battle_rocket","battle_spg","battle_tank_destroyer",
+	"combat_fx","destruction_fx","battle_wrecks","battle_terrain","battle_edges"]
+const Terrain = preload("res://scripts/terrain.gd")
+const Ambient = preload("res://scripts/ambient.gd")
+var ambient
+var ground_texture: Texture2D
+var battle_environment := "battle_terrain"
+var ground_layers: Array = []
+var ground_meshes
+var view_token = ""
+const PROFILE_OPS = ["new", "copy", "load", "import", "restore"]
+var uncertain_profile_op = ""
+var audio_state = -1
+var displayed_screen = ""
+var displayed_panel = ""
 var district_building = "hq"
 var campaign_chapter_page = 0
 var core_chapter_page = 0
@@ -199,34 +217,30 @@ func _ready():
 	ui_theme.default_font_size = 20
 	theme = ui_theme
 	_apply_field_theme()
-	for name in ["district_resources", "district_industry", "district_command", "base", "tank", "tank_destroyer", "spg", "rocket", "resources", "battlefield", "worldmap", "emblem", "tank-tiers", "tank_destroyer-tiers", "spg-tiers", "rocket-tiers", "march_ground", "combat_fx", "battle_tank", "battle_tank_destroyer", "battle_spg", "battle_rocket", "battle_terrain", "battle_edges", "destruction_fx", "battle_wrecks", "tank_core7", "tank_destroyer_core7", "spg_core7", "rocket_core7", "tank_core6", "tank_destroyer_core6", "spg_core6", "rocket_core6", "ground_industrial", "ground_oilfield", "ground_fortress", "ground_proving", "tank_core7_field", "tank_destroyer_core7_field", "spg_core7_field", "rocket_core7_field"]:
-		if ResourceLoader.exists("res://assets/" + name + ".png"):
-			textures[name] = load("res://assets/" + name + ".png")
+	test_mode = "--smoke" in OS.get_cmdline_user_args()
+	# Overlap the rules process cold start with UI initialization.
+	_start_runtime()
+	_warm_assets()
+	_asset("base")
+	_asset("resources")
 	sprite_meta = JSON.parse_string(FileAccess.get_file_as_string("res://assets/sprites.json"))
-	for key in sprite_meta:
-		var data = sprite_meta[key]
-		var sprite = AtlasTexture.new()
-		sprite.atlas = textures[data.atlas]
-		sprite.region = Rect2(data.rect[0], data.rect[1], data.rect[2], data.rect[3])
-		sprite.filter_clip = true
-		textures[key] = sprite
 	battle_sprite_meta = JSON.parse_string(FileAccess.get_file_as_string("res://assets/battle-sprites.json"))
-	for key in battle_sprite_meta:
-		var data = battle_sprite_meta[key]
-		var sprite = AtlasTexture.new()
-		sprite.atlas = textures[data.atlas]
-		sprite.region = Rect2(data.rect[0], data.rect[1], data.rect[2], data.rect[3])
-		sprite.filter_clip = true
-		textures[key] = sprite
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	ambient = Ambient.new()
+	ambient.host = self
+	ambient.hide()
+	add_child(ambient)
 	http = HTTPRequest.new()
+	# Poll localhost on the worker, not once per frame for each HTTP phase.
+	# request_completed and the single-flight command queue stay on the main thread.
+	http.use_threads = true
 	http.timeout = 12.0
 	add_child(http)
 	http.request_completed.connect(_response)
 	_setup_dialogs()
 	_setup_library()
 	var prefs = ConfigFile.new()
-	if prefs.load("user://preferences.cfg") == OK:
+	if not test_mode and prefs.load("user://preferences.cfg") == OK:
 		muted = prefs.get_value("audio", "muted", false)
 		audio_volume = clampf(prefs.get_value("audio", "volume", 0.75), 0, 1)
 		ui_scale = clampf(prefs.get_value("display", "text_scale", 1.0), 1, 1.2)
@@ -245,20 +259,63 @@ func _ready():
 		var voice = AudioStreamPlayer.new()
 		add_child(voice)
 		battle_voices.append(voice)
-	test_mode = "--smoke" in OS.get_cmdline_user_args()
-	_start_runtime()
 	if test_mode:
 		if "--battle-preview" in OS.get_cmdline_user_args() or "--v06-preview" in OS.get_cmdline_user_args() or "--v07-preview" in OS.get_cmdline_user_args():
 			_battle_preview()
 		else:
 			_smoke_test()
 
+func _warm_assets():
+	# One outstanding job. Never stall the first base frame for a vehicle atlas.
+	if not warm_key.is_empty():
+		var path = "res://assets/" + warm_key + ".png"
+		var status = ResourceLoader.load_threaded_get_status(path)
+		if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS: return
+		if status == ResourceLoader.THREAD_LOAD_LOADED:
+			textures[warm_key] = ResourceLoader.load_threaded_get(path)
+		warm_key = ""
+	# Avoid starting the next atlas upload during the first facility interaction.
+	if screen == "base" and base_panel == "construction" and clock < warm_resume_at: return
+	while not warm_queue.is_empty():
+		var key = warm_queue.pop_front()
+		if textures.has(key): continue
+		if ResourceLoader.load_threaded_request("res://assets/" + key + ".png","Texture2D") == OK:
+			warm_key = key
+			break
+
+func _exit_tree():
+	# Consume an outstanding threaded request even when the player quits during boot.
+	if not warm_key.is_empty():
+		ResourceLoader.load_threaded_get("res://assets/" + warm_key + ".png")
+		warm_key = ""
+	_stop_battle_audio()
+	if player: player.stop()
+
+func _asset(key: String) -> Texture2D:
+	if textures.has(key): return textures[key]
+	if sprite_meta.has(key):
+		var data = sprite_meta[key]
+		var sprite = AtlasTexture.new()
+		sprite.atlas = _asset(data.atlas)
+		sprite.region = Rect2(data.rect[0], data.rect[1], data.rect[2], data.rect[3])
+		sprite.filter_clip = true
+		textures[key] = sprite
+	else:
+		var path = "res://assets/" + key + ".png"
+		if not ResourceLoader.exists(path): return null
+		if key == warm_key:
+			textures[key] = ResourceLoader.load_threaded_get(path)
+			warm_key = ""
+		else:
+			textures[key] = load(path)
+	return textures[key]
+
 func _start_runtime():
 	save_root = OS.get_environment("APPDATA").path_join("TankStormClassic/saves")
 	if test_mode:
 		save_root = ProjectSettings.globalize_path("user://smoke-" + str(OS.get_process_id()))
 	DirAccess.make_dir_recursive_absolute(save_root)
-	ready_path = save_root.path_join("ready-" + str(OS.get_process_id()) + ".json")
+	ready_path = save_root.path_join("ready-%d-%d.json" % [OS.get_process_id(),Time.get_ticks_usec()])
 	token = Crypto.new().generate_random_bytes(24).hex_encode()
 	var base = OS.get_executable_path().get_base_dir()
 	if OS.has_feature("editor"):
@@ -289,6 +346,7 @@ func _setup_dialogs():
 	quantity_input.add_theme_stylebox_override("normal", quantity_style)
 	quantity_input.add_theme_stylebox_override("focus", quantity_style)
 	quantity_input.text_changed.connect(func(value): quantity = int(value) if value.is_valid_int() and int(value) >= 0 and int(value) <= 10000 else 0)
+	quantity_input.text_changed.connect(func(_value): queue_redraw())
 	add_child(quantity_input)
 	rest_input = LineEdit.new()
 	rest_input.position = Vector2(894,750)
@@ -422,6 +480,8 @@ func _cost_text(cost, multiplier = 1):
 
 func _process(delta):
 	_sync_battle_audio()
+	if screen != displayed_screen or base_panel != displayed_panel or (clock < toast_until and clock + delta >= toast_until):
+		queue_redraw()
 	clock += delta
 	quantity_input.visible = (screen in ["factory", "repair"] or (screen == "queues" and dispatch_tab == "arrange" and dispatch_selected in ["factory","factory2","refit","repair"])) and not s.is_empty() and not _modal_open()
 	rest_input.visible = screen=="base" and not s.is_empty() and not _modal_open()
@@ -431,37 +491,72 @@ func _process(delta):
 	quantity_input.position = Vector2(748, 465) if screen == "factory" else Vector2(1100, 584) if screen == "queues" else Vector2(1121, 445)
 	if measure_frames:
 		frame_times.append(delta * 1000.0)
+	if s.is_empty(): queue_redraw()
 	if port == 0 and fatal == "":
 		startup += delta
 		if FileAccess.file_exists(ready_path):
-			var data = JSON.parse_string(FileAccess.get_file_as_string(ready_path))
-			if data is Dictionary:
-				if data.has("error"):
+			var marker = JSON.new()
+			if marker.parse(FileAccess.get_file_as_string(ready_path)) == OK and marker.data is Dictionary:
+				var data = marker.data
+				if data.get("error") is String and not data.error.is_empty():
 					fatal = data.error
-				elif data.has("port"):
+					# Only consume our own failed handshake, never the other game's lock.
+					DirAccess.remove_absolute(ready_path)
+				elif data.get("pid") == pid and data.get("port") is float and data.port >= 1 and data.port <= 65535 and data.port == floor(data.port):
 					port = int(data.port)
 					request({"op": "boot"})
-		elif startup > 20:
-			fatal = "游戏启动超时。请重新启动，或检查运行目录中的 runtime 文件夹。"
+		if port == 0 and fatal == "" and startup > 30:
+			fatal = "基地响应超时，请检查运行文件后重试。"
+	if not warm_queue.is_empty() or not warm_key.is_empty(): _warm_assets()
 	if port > 0 and not s.is_empty():
 		poll += delta
 		if poll >= 1.0 and not waiting and requests.is_empty():
 			poll = 0
 			request({"op": "tick"})
-	if screen == "battle" and not report.is_empty() and not battle_paused:
+	if screen == "battle" and not report.is_empty() and not battle_paused and not _battle_done():
 		_battle_step(delta)
-	queue_redraw()
+
+func _expand_enemies(pack):
+	if not pack.has("enemyProfiles"): return
+	for group in [pack.stages, pack.dungeons]:
+		for level in group:
+			var enemy_army: Array = level.enemy.army
+			for i in range(enemy_army.size()):
+				var row: Array = enemy_army[i]
+				var stack: Dictionary = pack.enemyProfiles[int(row[0])].duplicate()
+				stack.slot = row[1]
+				stack.count = row[2]
+				stack.totalHp = row[3]
+				enemy_army[i] = stack
+	pack.erase("enemyProfiles")
 
 func request(payload: Dictionary):
+	# Bind writes when enqueued. A lost load reply must not redirect an old
+	# formation or purchase to whichever profile the server has since opened.
+	if not s.is_empty() and payload.op not in ["boot","tick","list"]:
+		if not uncertain_profile_op.is_empty():
+			if not deployment_retry.is_empty() and payload.get("id","")==deployment_retry.id:
+				deployment_pending = false
+			toast_message("正在核对当前存档，请稍后重试")
+			return
+		if not payload.has("expectedSaveId"): payload.expectedSaveId = s.id
 	payload.prestigePage=prestige_page
 	if waiting:
 		requests.append(payload)
 		return
 	waiting = true
+	payload.viewToken = view_token
+	payload.compactEnemies = true
+	http.timeout = 60.0 if payload.op in ["boot","import","load","restore","export"] else 12.0
 	current_request = payload
+	if payload.op != "tick": queue_redraw()
 	var err = http.request("http://127.0.0.1:" + str(port) + "/rpc", PackedStringArray(["Content-Type: application/json", "Authorization: Bearer " + token]), HTTPClient.METHOD_POST, JSON.stringify(payload))
 	if err != OK:
 		waiting = false
+		view_token = ""
+		if not deployment_retry.is_empty() and payload.get("id","")==deployment_retry.id:
+			deployment_pending = false
+		if s.is_empty(): fatal = "本地运行时连接失败。"
 		toast_message("本地运行时连接失败，请重新启动游戏")
 
 func _command_pending():
@@ -472,18 +567,34 @@ func command(data: Dictionary):
 	request({"op": "command", "command": data, "id": Crypto.new().generate_random_bytes(12).hex_encode()})
 
 func _response(result, _code, _headers, body):
+	queue_redraw()
 	var deployment_reply = not deployment_retry.is_empty() and current_request.get("id", "") == deployment_retry.id
 	if deployment_reply:
 		deployment_pending = false
 	waiting = false
-	var data = JSON.parse_string(body.get_string_from_utf8())
+	var data = JSON.parse_string(body.get_string_from_utf8()) if result == HTTPRequest.RESULT_SUCCESS and not body.is_empty() else null
 	if result != HTTPRequest.RESULT_SUCCESS or not data is Dictionary:
-		toast_message("连接中断，已提交的操作会保留在本地存档中")
+		view_token = ""
+		if current_request.op in PROFILE_OPS:
+			uncertain_profile_op = current_request.op
+			requests.clear()
+			requests.append({"op":"list"})
+			deployment_pending = false
+		var reason = "本地响应超时" if result == HTTPRequest.RESULT_TIMEOUT else "本地连接中断"
+		if s.is_empty(): fatal = reason + "，请重试。"
+		toast_message(reason + ("，请在存档列表核对导入结果" if current_request.op=="import" else "，请核对操作结果"))
 	elif not data.get("ok", false):
 		toast_message(data.get("error", "操作未完成"))
 		if s.is_empty():
 			fatal = data.get("error", "存档加载失败")
 	else:
+		if data.get("patch",false):
+			data.state = s.merged(data.state,true)
+			data.info = info.merged(data.info,true)
+		var switched = not s.is_empty() and s.id != data.state.id
+		var reset_profile = switched or current_request.op in PROFILE_OPS or uncertain_profile_op == "restore"
+		uncertain_profile_op = ""
+		view_token = data.get("viewToken","")
 		_notify_progress(s, data.state)
 		s = data.state
 		info = data.info
@@ -508,14 +619,23 @@ func _response(result, _code, _headers, body):
 			if current_request.get("command",{}).get("type") == "march": screen = "world"
 		if data.has("catalog"):
 			catalog = data.catalog
+			_expand_enemies(catalog)
 			draft = info.usable.duplicate(true)
 			toast_message("指挥官，欢迎归队。点击基地建筑开始建设。")
 		if data.has("saves"):
 			saves = data.saves
-		if data.get("formationSaved", false) or current_request.op == "autoFormation" or current_request.op in ["new", "copy", "load", "import", "restore"] or (current_request.op == "command" and current_request.command.type in ["formation", "presetLoad"]):
+		if data.get("formationSaved", false) or current_request.op == "autoFormation" or reset_profile or (current_request.op == "command" and current_request.command.type in ["formation", "presetLoad"]):
 			dirty = false
 			draft = info.usable.duplicate(true)
-		if current_request.op in ["boot", "new", "copy", "load", "import", "restore"]:
+		if current_request.op == "boot" or reset_profile:
+			if reset_profile:
+				requests.clear()
+				pending_request = {}
+				pending_action = {}
+				report = {}
+				if screen == "battle": screen = "base"
+				if switched and current_request.op not in PROFILE_OPS:
+					toast_message("已重新同步存档 · " + s.nickname)
 			navigation_history.clear()
 			construction_list.scroll_vertical=0
 			construction_list.update_key=""
@@ -525,7 +645,7 @@ func _response(result, _code, _headers, body):
 			base_panel = "dispatch"
 			dispatch_selected = "building"
 			queue_page = 0
-			report_rows = info.archive.duplicate(true)
+			_snapshot_reports()
 			rest_preview = {}
 			progress_report = {}
 			deployment = {}
@@ -571,10 +691,12 @@ func _response(result, _code, _headers, body):
 		request(requests.pop_front())
 
 func toast_message(message: String):
+	queue_redraw()
 	toast = message
 	toast_until = clock + 5
 
 func _gui_input(event):
+	if event is InputEventMouseButton: queue_redraw()
 	if rest_summary.visible: return
 	if deployment_pending:
 		return
@@ -587,6 +709,7 @@ func _gui_input(event):
 			elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 				_map_zoom(0.8)
 	if event is InputEventMouseMotion:
+		var old_hover = hover
 		if screen == "world" and map_drag:
 			map_center -= event.relative / (MAP_RECT.size / 32.0 * map_zoom)
 			_map_clamp()
@@ -594,6 +717,7 @@ func _gui_input(event):
 		for b in buttons:
 			if b.rect.has_point(event.position):
 				hover = b.id
+		if old_hover!=hover or map_drag: queue_redraw()
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if hover != "" else Control.CURSOR_ARROW
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
@@ -619,6 +743,7 @@ func _gui_input(event):
 			drag_slot = -1
 
 func _unhandled_key_input(event):
+	queue_redraw()
 	if rest_summary.visible: return
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
@@ -688,6 +813,7 @@ func _return_button():
 	_button("goBack","← 返回"+names.get(parent,"上页"),Rect2(1342,111,220,47))
 
 func _navigate(target, remember=true):
+	queue_redraw()
 	if deployment_pending:
 		return
 	if screen == "library": _library_remember()
@@ -726,7 +852,7 @@ func _navigate(target, remember=true):
 	if screen == "campaign" and previous_screen != "campaign": campaign_chapter_page=int(selected_stage/96)
 	if screen == "campaign" and previous_screen != "campaign": core_chapter_page=int(selected_dungeon/80)
 	if screen == "reports":
-		report_rows = info.archive.duplicate(true)
+		_snapshot_reports()
 		report_page = 0
 	focus_id = ""
 	completion_marks.erase(target)
@@ -737,14 +863,29 @@ func _navigate(target, remember=true):
 	if screen == "repair":
 		repair_page = 0
 		repair_history = false
-		if s.damaged.get(repair_unit, 0) == 0:
+		if s.damaged.get(repair_unit, 0) == 0 and info.unitStats[repair_unit].repairing==0:
 			for u in catalog.unitList:
 				if s.damaged.get(u.unitId, 0) > 0:
 					repair_unit = u.unitId
 					break
+			if s.damaged.get(repair_unit,0)==0:
+				for j in info.jobs:
+					if j.kind=="repair" and not j.waiting:
+						repair_unit=j.target
+						break
 		_validate_repair_quantity(true)
 
 func _action(id, data = null):
+	queue_redraw()
+	if id=="retryStartup" and s.is_empty() and not waiting:
+		fatal = ""
+		startup = 0
+		if pid <= 0 or not OS.is_process_running(pid):
+			port = 0
+			_start_runtime()
+		elif port > 0:
+			request({"op":"boot"})
+		return
 	if deployment_pending:
 		return
 	_sound(false)
@@ -767,6 +908,7 @@ func _action(id, data = null):
 		if id.begins_with("dispatchOpen:"):
 			if screen == "base" and dispatch_selected in ["building","research"]:
 				base_panel = "construction" if dispatch_selected=="building" else "research"
+				if base_panel == "construction": warm_resume_at = clock + 0.4
 			else: _navigate("queues")
 	elif id == "dispatchDestination":
 		_dispatch_destination()
@@ -1244,6 +1386,9 @@ func _validate_repair_quantity(reset):
 func _sound(_shot: bool):
 	if muted:
 		return
+	if player.stream:
+		player.play()
+		return
 	var wav = AudioStreamWAV.new()
 	wav.format = AudioStreamWAV.FORMAT_16_BITS
 	wav.mix_rate = 22050
@@ -1331,6 +1476,7 @@ func _library_choose(id):
 	_library_sync()
 
 func _library_filter_changed():
+	queue_redraw()
 	var rows = _library_filtered()
 	if rows.is_empty(): _library_choose("")
 	elif not rows.any(func(row): return row.id == library_selected): _library_choose(rows[0].id)
@@ -1445,8 +1591,14 @@ func _draw_library():
 	_button("libraryNext", "下一页", Rect2(456, 795, 164, 31), null, false, (library_page+1)*7 < rows.size())
 
 func _draw():
+	displayed_screen = screen
+	displayed_panel = base_panel
+	ambient.visible = screen=="base" and not s.is_empty()
+	ambient.on_map = screen=="world"
+	var show_ground = screen=="battle" and not report.is_empty() and not (_battle_done() and settlement_visible and report.has("summary"))
+	for layer in ground_layers: layer.visible = show_ground
 	buttons.clear()
-	draw_rect(Rect2(0, 0, 1600, 900), Color("091112"))
+	if not show_ground: draw_rect(Rect2(0, 0, 1600, 900), Color("091112"))
 	if screen == "qa_atlas" and test_mode:
 		for cls in range(4):
 			for t in range(1, 8):
@@ -1493,7 +1645,7 @@ func _draw():
 		_navbar()
 	for entry in buttons:
 		if entry.id==focus_id: draw_rect(entry.rect.grow(-2),GOLD,false,2)
-		if entry.id == hover and not entry.enabled and toast_until <= clock:
+		if entry.id == hover and not entry.enabled and toast_until <= clock and entry.id != "produce":
 			var reason = _disabled_reason(entry.id, entry.data)
 			if reason != "":
 				_panel(Rect2(260, 778, 1080, 50), Color("242c25"), GOLD)
@@ -1505,7 +1657,7 @@ func _draw():
 		_text(catalog.resourceNames[resource] + " · 精确可用 " + QuantityFormat.exact(s.wallet[resource]),Vector2(484,114),18,TEXT)
 		if resource!="gold":
 			var ratio = float(s.wallet[resource])/maxf(1,info.capacity)
-			_text("自产容量 "+QuantityFormat.exact(info.capacity)+" · 已用 %.1f%% · "%[ratio*100]+("满仓暂停自产，已获得的奖励和归队物资保留" if ratio>=1 else "点击查看产量、订单占用与运输中物资"),Vector2(375,146),17,GOLD if ratio>=1 else TEXT)
+			_fit_text("自产容量 "+QuantityFormat.exact(info.capacity)+" · 已用 %.1f%% · "%[ratio*100]+("满仓暂停自产，采集归队超量丢弃" if ratio>=1 else "点击查看产量、订单占用与运输中物资"),Vector2(375,146),1030,17,GOLD if ratio>=1 else TEXT)
 			var ledger=info.protection.resources[resource]
 			_fit_text("白色标尺：保护线 %.2f%% · 绿色保护 %s · 橙色可掠夺 %s（额度 %s）"%[info.protection.bps/100.0,_amount(ledger.protectedStock),_amount(ledger.lootable),_amount(ledger.limit)],Vector2(375,176),1030,17,GOLD)
 	if toast_until > clock and toast != "":
@@ -1571,9 +1723,8 @@ func _image(name, r: Rect2, color = Color.WHITE, flip = false):
 		var origin = r.position + Vector2((r.size.x - sz.x) * 0.5, (r.size.y - sz.y) * 0.7)
 		_draw_sprite_polygon(meta, origin, Vector2.ZERO, fit, color)
 		return
-	if not textures.has(name):
-		return
-	var tex = textures[name]
+	var tex = _asset(name)
+	if not tex: return
 	var ratio = minf(r.size.x / tex.get_width(), r.size.y / tex.get_height())
 	var sz = tex.get_size() * ratio
 	var dest = Rect2(r.position + (r.size - sz) / 2, sz)
@@ -1582,9 +1733,8 @@ func _image(name, r: Rect2, color = Color.WHITE, flip = false):
 	draw_texture_rect(tex, dest, false, color)
 
 func _cover(name, r: Rect2, color = Color.WHITE):
-	if not textures.has(name):
-		return
-	var tex = textures[name]
+	var tex = _asset(name)
+	if not tex: return
 	var ratio = maxf(r.size.x / tex.get_width(), r.size.y / tex.get_height())
 	var source = Rect2((tex.get_size() - r.size / ratio) / 2, r.size / ratio)
 	draw_texture_rect_region(tex, r, source, color)
@@ -1648,7 +1798,7 @@ func _loading():
 	_text("经 典 归 来", Vector2(665, 477), 24, GOLD)
 	_text("正在接通基地指挥系统……" if fatal == "" else fatal, Vector2(480, 590), 20, TEXT)
 	if fatal != "":
-		_small("Restart the game after resolving the issue.", Vector2(550, 628))
+		_button("retryStartup","重新连接基地",Rect2(685,614,230,46),null,true,not waiting)
 	else:
 		_bar(Rect2(530, 630, 540, 3), minf(0.95, startup / 6.0), GOLD)
 
@@ -1702,12 +1852,13 @@ func _draw_base():
 	var goal = info.progression.next.title + " · " + info.progression.next.condition
 	var destination = info.progression.next.page
 	_panel(Rect2(24, 747, 750, 49), Color(0.045, 0.075, 0.07, 0.96), LINE)
-	_text("下一目标  " + goal.substr(0,42), Vector2(39, 777), 16, GOLD)
+	_fit_text("下一目标  " + goal, Vector2(39, 777), 718, 16, GOLD)
 	_hit("nav:objective", Rect2(24, 747, 750, 49), destination)
 	if not progress_report.is_empty(): _button("lastProgress","上次休整结算",Rect2(30,617,290,39))
+	_panel(Rect2(790,739,365,90), Color(0.045,0.075,0.07,0.91), LINE)
 	_text("休整小时",Vector2(807,777),17,TEXT)
 	_button("restCustom","休整",Rect2(1000,750,137,42),null,true,not _command_pending())
-	_text("1—720 小时 · 推进生产、研究与远征",Vector2(807,817),14,GOLD)
+	_fit_text("1—720 小时 · 推进生产、研究与远征",Vector2(807,817),330,14,GOLD)
 	_button("nav:industry", "工业区 · 制造 / 改装", Rect2(350, 617, 225, 39), "industry")
 	_button("nav:repair", "维修车间 · 待修 %d" % info.repairSummary.damaged, Rect2(590, 617, 225, 39), "repair", info.repairSummary.damaged > 0)
 	_button("nav:objectives","成长目标 / 挑战荣誉",Rect2(800,102,337,44),"objectives")
@@ -1716,11 +1867,6 @@ func _draw_base():
 	_scene_pin("district:research", "科研中心", Vector2(267,350), "科技 / 指挥学院", "research", false)
 	_scene_pin("district:industry", "工业区", Vector2(942,367), "制造 / 改装 / 维修", "industry", false)
 	_scene_pin("district:resources", "资源区", Vector2(305,485), "五类资源 / 仓储", "resources", false)
-	# Warm atmospheric motes and a scanning radar ring.
-	for i in range(16):
-		var x = fmod(i * 91.7 + clock * (3 + i % 4), 1120) + 30
-		var y = 180 + fmod(i * 69.3 - clock * 4 + 1200, 570)
-		draw_circle(Vector2(x, y), 1 + i % 2, Color(0.95, 0.8, 0.45, 0.2))
 	_panel(Rect2(1190, 82, 410, 754), Color("111b1c"), LINE)
 	_button("basePanel:dispatch", "作业调度", Rect2(1206, 96, 180, 38), "dispatch", base_panel in ["dispatch","construction","research"])
 	_button("basePanel:facility", "设施详情", Rect2(1396, 96, 188, 38), "facility", base_panel == "facility")
@@ -1994,15 +2140,19 @@ func _draw_vip():
 	_button("nav:queues", "查看作业队列", Rect2(1275, 781, 284, 37), "queues")
 
 func _draw_sprite_polygon(meta, origin: Vector2, pivot: Vector2, scale_value: float, color = Color.WHITE):
-	draw_set_transform(origin, 0, Vector2.ONE * scale_value)
-	var silhouette = PackedVector2Array()
-	var uv = PackedVector2Array()
-	var atlas_size = textures[meta.atlas].get_size()
-	for point in meta.hull:
-		var local = Vector2(point[0], point[1])
-		silhouette.append(local - pivot)
-		uv.append((local + Vector2(meta.rect[0], meta.rect[1])) / atlas_size)
-	draw_colored_polygon(silhouette, color, uv, textures[meta.atlas])
+	var tex = _asset(meta.atlas)
+	if not meta.has("outline"):
+		var silhouette = PackedVector2Array()
+		var uv = PackedVector2Array()
+		var atlas_size = tex.get_size()
+		for point in meta.hull:
+			var local = Vector2(point[0], point[1])
+			silhouette.append(local)
+			uv.append((local + Vector2(meta.rect[0], meta.rect[1])) / atlas_size)
+		meta.outline = silhouette
+		meta.uv = uv
+	draw_set_transform(origin - pivot * scale_value, 0, Vector2.ONE * scale_value)
+	draw_colored_polygon(meta.outline, color, meta.uv, tex)
 	draw_set_transform(Vector2.ZERO)
 
 func _unit_recipe(quote, title, pos: Vector2, width=575):
@@ -2055,14 +2205,17 @@ func _draw_factory():
 	_unit_recipe(effective.refit,"改装 / 改装厂 Lv.%d / 原车×1"%info.facilities.refit.level,Vector2(60,694))
 	_panel(Rect2(677, 339, 496, 434), Color("101a1b"), LINE)
 	_text("低阶改装订单" if production_mode=="refit" else "新车制造订单",Vector2(696,378),23,TEXT,true)
-	_fit_text("本厂等级、科技和VIP共同决定单辆工时",Vector2(696,403),457,15,MUTED)
+	var blocked = quote.block!="" or quote.busy or quantity<=0 or quantity>quote.max
+	var note = _disabled_reason("produce",null) if blocked else "本厂等级、科技和 VIP 共同决定单辆工时"
+	_fit_text(note,Vector2(696,403),457,15,RED if blocked else MUTED)
 	_text("待命 %d   出征 %d   待修 %d" % [s.available[u.unitId], effective.marching, s.damaged[u.unitId]], Vector2(696,430),16,GOLD)
 	_text("本单数量（1—%d辆）"%catalog.productionBatchLimit,Vector2(696,454),15,MUTED)
 	_button("qtyminus", "−", Rect2(696,465,40,42))
 	_button("qtyplus", "+", Rect2(872,465,40,42))
-	_text("当前最多 %d 辆"%quote.max,Vector2(935,492),16,GOLD)
+	_fit_text("材料可供 %d 辆"%quote.max,Vector2(928,492),228,16,GOLD)
 	for i in range(3):
-		_button("quantity:"+str(i),str([50,100,500][i]),Rect2(696+i*116,520,105,39),[50,100,500][i])
+		var preset=[50,100,500][i]
+		_button("quantity:"+str(i),str(preset),Rect2(696+i*116,520,105,39),preset,quantity==preset)
 	_button("quantityMax","MAX",Rect2(1044,520,109,39))
 	var no_refit=production_mode=="refit" and quote.sourceUnitId==""
 	if no_refit:
@@ -2070,7 +2223,7 @@ func _draw_factory():
 	else:
 		_fit_text("整批工时 %s · %d辆"%[_time(quote.duration*quantity),quantity],Vector2(696,585),457,20,TEXT,true)
 		_fit_text("等待 %s · VIP减免后工时 %s"%[_time(quote.waitMs),_eta(_effective_time(quote.duration*quantity))],Vector2(696,610),457,15,MUTED)
-		_fit_text("预计全部交付 "+_eta(quote.waitMs+_effective_time(quote.duration*quantity)),Vector2(696,634),457,17,GREEN)
+		_fit_text("队列已满 · 本厂全部订单还需 "+_time(quote.waitMs) if quote.busy else ("预计全部交付 " if not blocked else "满足条件后预计交付 ")+_eta(quote.waitMs+_effective_time(quote.duration*quantity)),Vector2(696,634),457,17,GOLD if blocked else GREEN)
 		_cost({"iron":quote.unitCost.get("iron",0),"oil":quote.unitCost.get("oil",0),"lead":quote.unitCost.get("lead",0)},Vector2(696,662),quantity)
 		_cost({"titanium":quote.unitCost.get("titanium",0),"crystal":quote.unitCost.get("crystal",0)},Vector2(696,695),quantity)
 	if quote.has("coreCost"):
@@ -2078,16 +2231,24 @@ func _draw_factory():
 		_core_icon(core_id,Rect2(949,672,28,28))
 		_fit_text("需 %s / 有 %s"%[_amount(quantity),_amount(s.arsenal.cores[core_id])],Vector2(985,696),168,15,GOLD if s.arsenal.cores[core_id]>=quantity else RED)
 	var label=quote.block.split("（")[0] if quote.block!="" else "等待位已满" if quote.busy else "加入等待队列" if quote.waitMs>0 else ("开始改装" if production_mode=="refit" else "投入生产")
-	_button("produce",label,Rect2(696,717,272,39),null,true,quote.block=="" and quantity>0 and quantity<=quote.max and not quote.busy and not _command_pending())
+	_button("produce",label,Rect2(696,717,272,39),null,true,not blocked and not _command_pending())
 	_button("repairOpen","维修车间",Rect2(981,717,172,39))
 	_panel(Rect2(1202,199,360,574),Color("121c1d"),LINE)
 	_text("本厂作业",Vector2(1224,237),22,TEXT,true)
+	if factory.waiting>factory.waitingSlots:
+		_fit_text("另有 %d 单 · 见作业调度"%(factory.waiting-factory.waitingSlots),Vector2(1337,237),207,14,GOLD)
 	_facility_job(facility,Vector2(1218,259),327)
 	var waiting=info.jobs.filter(func(j):return j.kind=="production" and j.get("facility","factory")==facility and j.waiting)
-	for i in range(waiting.size()):
+	for i in range(int(factory.waitingSlots)):
+		var y = 374+i*52
+		draw_rect(Rect2(1219,y,325,46),Color("192725") if i<waiting.size() else Color("15201f"))
+		_small("0%d"%(i+1),Vector2(1228,y+29),16,GOLD if i<waiting.size() else MUTED)
+		if i>=waiting.size():
+			_fit_text("空闲等待位",Vector2(1261,y+29),268,15,MUTED)
+			continue
 		var job=waiting[i]
-		_fit_text("等待%d · %s ×%d"%[i+1,catalog.units[job.target].name,job.total],Vector2(1224,411+i*48),318,15,TEXT)
-		_fit_text("预计交付 "+_time(job.remainingMs),Vector2(1232,435+i*48),307,14,MUTED)
+		_fit_text(catalog.units[job.target].name+" ×%d"%job.total,Vector2(1261,y+19),268,15,TEXT)
+		_fit_text("预计交付 "+_time(job.remainingMs),Vector2(1261,y+39),268,14,GOLD)
 	_text("核心储备 · 查看全部 →",Vector2(1224,559),18,GOLD)
 	_hit("inventoryCategory",Rect2(1220,535,329,34),"cores")
 	for i in range(2):
@@ -2115,14 +2276,6 @@ func _facility_job(id, pos: Vector2, width):
 			current = j
 			break
 	_draw_job_card(current, pos, width, f.name + " · 等待 %d/%d" % [f.waiting, f.waitingSlots])
-	var next_job = {}
-	for j in info.jobs:
-		if j.kind == "production" and j.get("facility", "factory") == id and j.waiting:
-			next_job = j
-			break
-	var next_text = "下一项：无等待项目"
-	if not next_job.is_empty(): next_text = "下项：%s ×%d · %s" % [catalog.units[next_job.target].name,next_job.total,_time(next_job.remainingMs)]
-	_text(next_text, pos + Vector2(4,123), 14, MUTED)
 
 func _draw_industry():
 	_draw_district_scene("industry")
@@ -2179,7 +2332,9 @@ func _draw_repair():
 	_button("qtyminus", "−", Rect2(1025, 445, 75, 42))
 	_button("qtyplus", "+", Rect2(1252, 445, 75, 42))
 	_button("repairMax", "全部可修 MAX", Rect2(1347, 445, 189, 42))
-	_text("暂无可维修车辆" if s.damaged[repair_unit]<=0 else "预计完成 " + _eta(quote.waitMs+_effective_time(quote.duration * quantity)), Vector2(1025, 518), 23, TEXT, true)
+	var progress="已送修 %d 辆 · 进度见下方"%info.unitStats[repair_unit].repairing if info.unitStats[repair_unit].repairing>0 else "暂无可维修车辆"
+	if s.damaged[repair_unit]>0: progress="预计完成 "+_eta(quote.waitMs+_effective_time(quote.duration*quantity))
+	_fit_text(progress,Vector2(1025,518),511,23,TEXT)
 	_fit_text("单辆 %s · 整批 %s · 等待 %s"%[_time(quote.duration),_time(quote.duration*quantity),_time(quote.waitMs)],Vector2(1025,544),511,15,MUTED)
 	_fit_text("单辆材料："+_cost_text(quote.unitCost),Vector2(1025,395),511,15,GOLD)
 	if s.damaged[repair_unit]>0: _cost(quote.unitCost, Vector2(1025, 578), quantity)
@@ -2248,7 +2403,13 @@ func _draw_army():
 		_button("slotmax", "MAX", Rect2(667, 725, 190, 44), null, false, draft[selected_slot] != null)
 		var problem = _deployment_problem()
 		_button("deploymentCancel", "← 返回世界" if deployment.command.type=="march" else "← 返回战役", Rect2(40, 783, 215, 42))
-		_text("演习 · 无战损" if deployment.command.training else "远征 · 返城后入库" if deployment.command.type=="march" else "正式出战 · 结算战损", Vector2(276, 810), 16, GOLD)
+		var mission_text="演习 · 无战损" if deployment.command.training else "远征 · 返城后入库" if deployment.command.type=="march" else "正式出战 · 结算战损"
+		var warning=false
+		if deployment.command.get("mission","")=="gather":
+			var capacity_check=_gather_estimate(_site(),draft)
+			warning=capacity_check.excess>0
+			mission_text="预计入库 %s · 溢出 %s"%[_amount(capacity_check.store),_amount(capacity_check.excess)] if warning else "预计入库 "+_amount(capacity_check.store)
+		_fit_text(mission_text, Vector2(267, 810), 291, 16, RED if warning else GOLD)
 		_button("deploymentConfirm", "正在出战…" if deployment_pending else "确认出征" if deployment.command.type=="march" else "确认演习" if deployment.command.training else "确认出战", Rect2(569, 783, 288, 42), null, true, problem == "" and not deployment_pending and not _command_pending())
 		if problem!="": _text(problem,Vector2(43,777),13,RED)
 	else:
@@ -2504,7 +2665,9 @@ func _draw_settlement():
 	_text("演习损失 %d 辆 · 实际扣除 0 辆" % summary.teams[0].lost if report.mode == "training" else "我方损失 %d 辆  ·  可维修 %d 辆  ·  永久损失 %d 辆" % [summary.teams[0].lost, summary.repairable, summary.destroyed], Vector2(61, 748), 22, GOLD, true)
 	var hints=summary.get("feedback",[])
 	_fit_text(hints[0] if not hints.is_empty() else "历史回放不会再次发奖。",Vector2(62,779),763,17,MUTED)
-	_fit_text("本次可送修 %d / 待修 %d 辆 · %s"%[info.repairAll.count,info.repairSummary.damaged,_repair_material_text()] if info.repairSummary.damaged>0 else "当前暂无待修车辆",Vector2(850,786),690,15,GOLD)
+	_fit_text("仓库待修 %d · 本单可送修 %d 辆"%[info.repairSummary.damaged,info.repairAll.count] if info.repairSummary.damaged>0 else "当前暂无待修车辆",Vector2(850,748),344,16,GOLD)
+	if info.repairSummary.damaged>0:
+		_fit_text(_repair_material_text() if info.repairAll.count>0 else "维修队列已满",Vector2(850,778),344,15,TEXT)
 	_button("battleAdvice","战术建议",Rect2(1210,731,142,42))
 	_button("battleAdvanced","高级详情",Rect2(1370,731,171,42))
 	var next=_next_battle_target()
@@ -2829,6 +2992,44 @@ func _site():
 			return site
 	return s.world[0]
 
+func _gather_estimate(site, formation=null):
+	var q=info.marchQuotes[site.id]
+	var payload=q.load
+	var vehicles=0
+	var amount=q.amount
+	var gather=q.gatherMs
+	# A draft can differ from the saved army. Include travel and the VIP allowance once.
+	if formation!=null:
+		payload=0
+		for st in formation:
+			if st!=null:
+				vehicles+=st.count
+				payload+=st.count*info.unitStats[st.unitId].load
+		if site.kind=="mine":
+			amount=mini(payload,site.reserve)
+			gather=_effective_time(ceilf(amount*3600000.0/q.gatherRate))
+	var duration=q.outboundMs+q.returnMs+gather
+	# Only an estimate. Casualties, other squads, upgrades and new orders may change the ledger.
+	var space=maxi(0,info.capacity-s.wallet[site.resource]-floori(q.localRate*duration/3600000.0))
+	var stored=mini(amount,space)
+	return {"store":stored,"excess":amount-stored,"space":space,"amount":amount,"gather":gather,"duration":duration,"vehicles":vehicles,"load":payload}
+
+func _map_badge(cell,p,level,occupied):
+	# At 1× the grid is only 28 × 15.625 px. Reserve the neighbouring cell before
+	# drawing a label, so a smaller nearby mine cannot disappear under the level.
+	var width=12 if level<10 else 19 if level<100 else 26
+	var height=15 if map_zoom<1.25 else 18
+	for side in [1,-1]:
+		var near=cell+Vector2i(side,0)
+		# Medium zoom fits one badge between adjacent sites, not two facing badges.
+		var lane=near if map_zoom<1.75 else Vector2i(mini(cell.x,near.x),cell.y)
+		if map_zoom<2.6 and occupied.has(lane): continue
+		var x=p.x+10 if side>0 else p.x-10-width
+		if x<MAP_RECT.position.x or x+width>MAP_RECT.end.x: continue
+		if map_zoom<2.6: occupied[lane]=true
+		return Rect2(x,clampf(p.y-height*0.5,MAP_RECT.position.y,MAP_RECT.end.y-height),width,height)
+	return Rect2()
+
 func _draw_world():
 	_title("世界行动", "STRATEGIC OPERATIONS  /  SECTOR MAP")
 	_text("远征队列  %d / %d" % [s.marches.size(), info.vip.marches], Vector2(1350, 148), 19, GOLD)
@@ -2843,8 +3044,15 @@ func _draw_world():
 	_button("mapSelected", "当前目标", Rect2(351, 208, 136, 32))
 	_button("mapZoomOut", "−", Rect2(500, 208, 45, 32))
 	_button("mapZoomIn", "+", Rect2(554, 208, 45, 32))
-	_small(("%.1f×  滚轮缩放 / 右键拖动" if _map_matches(_site()) else "%.1f×") % map_zoom, Vector2(615, 230), 14, GOLD)
-	if textures.has("worldmap"):
+	var map_hint="%.1f×  滚轮缩放 / 右键拖动"%map_zoom
+	if not _map_matches(_site()): map_hint="%.1f×"%map_zoom
+	elif hover.begins_with("site:"):
+		for point in s.world:
+			if hover=="site:"+point.id:
+				map_hint="%.1f×  %s  Lv.%d   [%02d, %02d]"%[map_zoom,point.name,point.level,point.x,point.y]
+				break
+	_fit_text(map_hint,Vector2(615,230),374,14,GOLD)
+	if _asset("worldmap"):
 		var tex = textures.worldmap
 		var extent = Vector2.ONE * (32.0 / map_zoom)
 		var region = Rect2((map_center - extent / 2.0) / 32.0 * tex.get_size(), extent / 32.0 * tex.get_size())
@@ -2857,9 +3065,11 @@ func _draw_world():
 			draw_line(Vector2(MAP_RECT.position.x, p.y), Vector2(MAP_RECT.end.x, p.y), Color(0.8, 0.9, 0.8, 0.075))
 	var home = _map_point(Vector2(s.home.x + 0.5, s.home.y + 0.5))
 	if MAP_RECT.grow(-30).has_point(home):
-		draw_arc(home, 22 + sin(clock * 1.6) * 2, 0, TAU, 48, GOLD, 1.5, true)
+		ambient.center = home
+		ambient.visible = true
+		ambient.queue_redraw()
 		draw_circle(home, 8, GOLD)
-		_text("基地", home + Vector2(13, -7), 15, GOLD)
+		_text("基地", home + Vector2(-16, -11), 15, GOLD)
 	for m in s.marches:
 		for target in s.world:
 			if target.id == m.targetId:
@@ -2873,6 +3083,12 @@ func _draw_world():
 				elif m.phase == "gathering":
 					p = 1
 				draw_circle(home.lerp(end, p), 4, Color("f5e9b6"))
+	var occupied={}
+	if map_zoom<1.75:
+		occupied[Vector2i(s.home.x,s.home.y)]=true
+		for point in s.world:
+			if _map_matches(point) or point.id==selected_site:
+				occupied[Vector2i(point.x,point.y)]=true
 	for site in s.world:
 		if not _map_matches(site) and site.id!=selected_site: continue
 		var p = _map_point(Vector2(site.x + 0.5, site.y + 0.5))
@@ -2887,10 +3103,16 @@ func _draw_world():
 		else:
 			draw_circle(p, 11, Color(0.03, 0.08, 0.065, 0.87))
 			_icon(RES.find(site.resource), Rect2(p - Vector2(11, 11), Vector2(22, 22)))
-		_small(str(int(site.level)), p + Vector2(10, 4), 14, TEXT)
-		if s.intel.has(site.id): draw_circle(p+Vector2(-12,-9),3,GOLD)
-		if (map_zoom>=3 or site.id==selected_site) and MAP_RECT.grow(-38).has_point(p): _text(site.name,p+Vector2(-25,26),14,TEXT)
-		_hit("site:" + site.id, Rect2(p - Vector2(12, 8), Vector2(24, 16)), site.id)
+		var badge=_map_badge(Vector2i(site.x,site.y),p,site.level,occupied)
+		var hit=Rect2(p-Vector2(11,11),Vector2(22,22))
+		if badge.has_area():
+			draw_rect(badge,Color(0.035,0.08,0.075,0.90))
+			draw_string(latin,badge.position+Vector2(0,badge.size.y/2+4.8),str(int(site.level)),HORIZONTAL_ALIGNMENT_CENTER,badge.size.x,14,GOLD if site.id==selected_site else TEXT)
+			hit=hit.merge(badge)
+		if s.intel.has(site.id): draw_circle(p+Vector2(-7,-7),3,GOLD)
+		if map_zoom>=3 and MAP_RECT.grow(-38).has_point(p): _text(site.name,p+Vector2(-25,26),14,TEXT)
+		var half_height=minf(12,MAP_RECT.size.y*map_zoom/64.0-0.1)
+		_hit("site:" + site.id, Rect2(hit.position.x,p.y-half_height,hit.size.x,2*half_height).intersection(MAP_RECT),site.id)
 	for i in range(mini(3,s.presets.size())):
 		_button("worldPreset",s.presets[i].name,Rect2(62+i*200,797,186,31),i)
 	_button("nav:army","调整下一队编队",Rect2(679,797,311,31),"army")
@@ -2903,7 +3125,7 @@ func _draw_world():
 	_small("LV.%d  /  [%02d, %02d]" % [site.level, site.x, site.y], Vector2(1151, 280), 17, GOLD)
 	var mq = info.marchQuotes[site.id]
 	_fit_text("下一队 · 去程 " + _time(mq.outboundMs) + " / 返程 " + _time(mq.returnMs) if mq.load>0 else "下一队尚无可出征兵力",Vector2(1063,316),473,17,GOLD)
-	_fit_text("采集 " + _time(mq.gatherMs) + " · 全程约 " + _time(mq.totalMs) if mq.load>0 else "请调整编队，或等待现有远征队归来",Vector2(1063,343),473,16,TEXT)
+	_fit_text(("采集 " + _time(mq.gatherMs) if site.kind=="mine" else "突袭据点") + " · 全程约 " + _time(mq.totalMs) if mq.load>0 else "请调整编队，或等待现有远征队归来",Vector2(1063,343),473,16,TEXT)
 	var intel = s.intel.get(site.id)
 	var guards = 0
 	if intel != null:
@@ -2914,13 +3136,25 @@ func _draw_world():
 	_fit_text(("总运力 %s · 计划 %s · %s/时" % [_amount(mq.load),_amount(mq.amount),_amount(mq.gatherRate)] if mq.load>0 else "矿点采速 %s/时 · 配置部队后计算收益"%_amount(mq.gatherRate)) if site.kind=="mine" else "突袭无采集等待，到达后战斗并返航",Vector2(1063,403),473,19,GOLD)
 	if site.kind == "mine":
 		var supply="作业中暂停补给" if s.marches.any(func(m):return m.targetId==site.id) else "补给 "+_time(site.lastGrowth+info.worldInterval-s.now)
-		_text("矿储 %s/%s · %s" % [_amount(site.reserve), _amount(info.mineCaps[site.id]), supply], Vector2(1063, 430), 16, MUTED)
+		_fit_text("矿储 %s/%s · %s" % [_amount(site.reserve), _amount(info.mineCaps[site.id]), supply], Vector2(1063, 430),473,16,MUTED)
 	elif intel != null:
-		_text("情报物资 " + _cost_text(intel.wallet), Vector2(1063, 430), 11, MUTED)
-	_fit_text("当前远征队的实际进度见下方" if mq.load<=0 else "含往返毛收益 %.1f×自产 · 未扣战损"%mq.tripMultiple if site.kind=="mine" and mq.localRate>0 else "往返计时；保护20%—40%，详见侦察档案",Vector2(1063,557),473,15,GOLD)
+		_fit_text("情报物资 " + _cost_text(intel.wallet), Vector2(1063,430),473,14,MUTED)
+	var caption="当前远征队的实际进度见下方" if mq.load<=0 else "保护线以上可掠夺 · 详见侦察档案"
+	var tone=GOLD
+	if site.kind=="mine" and mq.load>0:
+		var estimate=_gather_estimate(site)
+		caption="预计入库 %s · "%_amount(estimate.store)
+		if estimate.excess>0:
+			tone=RED
+			caption+="预计溢出丢弃 %s"%_amount(estimate.excess)
+		else:
+			tone=GREEN
+			caption+="预计空余仓容 %s"%_amount(estimate.space-estimate.store)
+		if mq.localRate>0: caption+=" · 毛收益 <0.1×自产" if 0<mq.tripMultiple and mq.tripMultiple<0.1 else " · 毛收益 %.1f×自产"%mq.tripMultiple
+	_fit_text(caption,Vector2(1063,559),473,15,tone)
 	_button("scout", ("重新侦察" if intel!=null else "侦察")+" · %s 水晶"%_amount(mq.scoutCost), Rect2(1062, 445, 259, 37), null, false, s.wallet.crystal>=mq.scoutCost and not _command_pending())
 	_button("scoutDetails","守军 / 加成属性",Rect2(1334,445,200,37))
-	_button("gather" if site.kind == "mine" else "raid", "出征采集" if site.kind == "mine" else "突袭据点", Rect2(1062, 496, 473, 43), null, true, s.marches.size() < info.vip.marches and mq.load > 0 and not _command_pending())
+	_button("gather" if site.kind == "mine" else "raid", "出征采集" if site.kind == "mine" else "突袭据点", Rect2(1062, 491, 473, 43), null, true, s.marches.size() < info.vip.marches and mq.load > 0 and not _command_pending())
 	march_page = mini(march_page, maxi(0, ceili(s.marches.size() / 2.0) - 1))
 	for i in range(2):
 		var y = 589 + i * 104
@@ -2980,14 +3214,23 @@ func _draw_commander():
 
 func _draw_reports():
 	_title("战地档案", "AFTER ACTION REPORTS  /  TACTICAL REPLAY")
-	_text("最近 400 条 · 新记录点击刷新", Vector2(1220, 148), 16, MUTED)
+	_fit_text("最近 400 条 · 新记录点击刷新", Vector2(982, 146), 350, 16, MUTED)
+	if not navigation_history.is_empty() and navigation_history.back().screen in ["world","queues","restReport"]: _return_button()
 	_button("reportType",_archive_type_label(report_type),Rect2(40,197,220,36))
 	_button("reportResult",{"all":"全部结果","win":"成功 / 胜利","loss":"失败 / 失利"}[report_result],Rect2(278,197,220,36))
+	_button("onlyReceipts","仅看归队",Rect2(516,197,160,36),null,report_type=="receipts")
+	_button("clearReportFilter","重置筛选",Rect2(694,197,160,36))
+	var known={}
+	for r in report_rows: known[r.id]=true
+	var current_by_id={}
 	var unseen=0
 	for r in info.archive:
-		if not report_rows.any(func(v):return v.id==r.id): unseen+=1
+		current_by_id[r.id]=r
+		if not known.has(r.id): unseen+=1
 	_button("reportRefresh","刷新 · %d 条新战报"%unseen if unseen>0 else "刷新列表",Rect2(1240,197,320,36),null,unseen>0)
-	var rows=_filtered_reports()
+	var rows=_filtered_reports(current_by_id)
+	report_page=mini(report_page,maxi(0,ceili(rows.size()/5.0)-1))
+	_fit_text("符合条件 %d / %d 条"%[rows.size(),report_rows.size()],Vector2(880,222),340,16,GOLD)
 	if rows.is_empty():
 		_image("tank", Rect2(500, 280, 580, 310), Color(0.5, 0.58, 0.48))
 		_text("没有符合筛选的战报。", Vector2(570, 653), 23, MUTED)
@@ -3008,7 +3251,7 @@ func _draw_reports():
 		for v in r.casualties:
 			loss+=v.lost
 			repair+=v.repairable
-		_text("推演损失 %d"%loss if r.mode=="training" else "损失 %d · 待修 %d"%[loss,repair],p+Vector2(435,31),16,GOLD)
+		_fit_text("推演损失 %d"%loss if r.mode=="training" else "损失 %d · 可修 %d"%[loss,repair],p+Vector2(435,31),206,16,GOLD)
 		var reward_items = []
 		for key in r.get("coreRewards", {}):
 			if r.coreRewards[key] > 0: reward_items.append({"id":key,"count":r.coreRewards[key]})
@@ -3020,14 +3263,14 @@ func _draw_reports():
 		for j in range(mini(8, reward_items.size())):
 			var at=p+Vector2(650+(j%4)*116,5+int(j/4.0)*40)
 			_reward_icon(reward_items[j].id, Rect2(at, Vector2(32,32)))
-			_text(_amount(reward_items[j].count), at+Vector2(35,24), 16, GOLD)
+			_fit_text(_amount(reward_items[j].count), at+Vector2(35,24),80,16,GOLD)
 		if reward_items.is_empty(): _text("本次入库 0" if r.receipt else "无物资奖励",p+Vector2(660,46),16,MUTED)
-		if r.mode == "world": _text("采集入库另见归队记录" if r.category=="mine" else "装运物资 · 归队另记", p + Vector2(435,68), 14, MUTED)
+		if r.mode == "world" and not r.receipt: _fit_text("采集入库另见归队记录" if r.category=="mine" else "装运物资 · 归队另记", p + Vector2(435,68),203,14,MUTED)
 		if r.receipt:
 			_fit_text("生还 %d · 丢弃 %s"%[r.survivors,_amount(_wallet_total(r.discarded))],p+Vector2(435,68),203,14,GOLD if _wallet_total(r.discarded)>0 else MUTED)
 		if r.receipt:
 			_button("returnReceipt:"+r.id,"归队收据 / 实际入库",Rect2(p.x+1139,p.y+10,355,33),r.id,true)
-			_button("reportSummary:"+r.battleId,"查看关联战斗",Rect2(p.x+1139,p.y+51,355,33),r.battleId,false,s.reports.any(func(b):return b.id==r.battleId))
+			_button("reportSummary:"+r.battleId,"查看关联战斗",Rect2(p.x+1139,p.y+51,355,33),r.battleId,false,current_by_id.has(r.battleId))
 		else:
 			_button("reportSummary:" + r.id, "结算 / 全部 %d 项奖励"%reward_items.size(), Rect2(p.x + 1139, p.y + 10, 355, 33), r.id)
 			_button("report:" + r.id, "播放原始战斗", Rect2(p.x + 1139, p.y + 51, 355, 33), r.id, true)
@@ -3079,7 +3322,7 @@ func _draw_settings():
 		_text(item.nickname, Vector2(854, y + 24), 18, TEXT, true)
 		_small("#" + item.id.substr(0, 8), Vector2(1185, y + 23), 13, GOLD)
 		var timestamp = Time.get_datetime_string_from_unix_time(int(item.get("savedAt", item.at) / 1000) + 28800, true)
-		_small(timestamp + "  ·  指挥部 %d 级  ·  关卡 %d/192" % [item.get("hq", 1), item.get("cleared", 0)], Vector2(854, y + 46), 12, MUTED)
+		_small(timestamp + "  ·  指挥部 %d 级  ·  关卡 %d/%d" % [item.get("hq", 1), item.get("cleared", 0),catalog.stages.size()], Vector2(854, y + 46), 12, MUTED)
 		if item.get("recoverable", false):
 			_small("可恢复", Vector2(1295, y + 24), 13, GOLD)
 		_button("load:" + item.id, "当前" if item.id == s.id else "载入", Rect2(1391, y + 9, 125, 38), item.id, item.id == s.id, item.id != s.id and not _command_pending())
@@ -3088,9 +3331,11 @@ func _draw_settings():
 		_button("savesNext", "下一页", Rect2(1350, 749, 187, 29))
 
 func open_report(value, summary = {}):
+	queue_redraw()
 	_stop_battle_audio()
 	battle_audio_events.clear()
 	report = value
+	battle_environment = _resolve_battle_environment()
 	if not summary.is_empty():
 		report.summary = summary
 	settlement_visible = true
@@ -3114,6 +3359,7 @@ func open_report(value, summary = {}):
 	last_hit = {}
 	toast_until = 0
 	screen = "battle"
+	_prepare_ground()
 
 func _battle_step(delta):
 	# Keep action boundaries even when one rendered frame spans several actions at x4.
@@ -3134,6 +3380,8 @@ func _battle_step(delta):
 			battle_interval = _next_fire_interval()
 	if _battle_done():
 		battle_clock = _battle_end_time()
+	if not ground_layers.is_empty(): _scroll_ground()
+	if is_inside_tree(): queue_redraw()
 
 func _play_hit():
 	last_hit = report.events[battle_index]
@@ -3182,7 +3430,7 @@ func _next_fire_interval():
 
 func _hit_number_style(e):
 	if e.miss: return {"label":"闪避","size":22,"color":Color("b6d6ce")}
-	if e.damage==0: return {"label":"未破防","size":24,"color":MUTED}
+	if e.damage==0: return {"label":"未破防","size":24,"color":Color("ced9e6")}
 	if e.critical: return {"label":"暴击 −"+_amount(e.damage),"size":32,"color":Color("ff9261")}
 	return {"label":"−"+_amount(e.damage),"size":26,"color":Color("f0efdd")}
 
@@ -3300,6 +3548,9 @@ func _stop_battle_audio():
 		voice.stop()
 
 func _sync_battle_audio():
+	var next = 0 if screen!="battle" or muted else 1 if battle_paused else 2
+	if next == audio_state: return
+	audio_state = next
 	if screen != "battle" or muted:
 		_stop_battle_audio()
 	else:
@@ -3373,27 +3624,24 @@ func _shot_trail(origin: Vector2, target: Vector2, launch: Vector2, age: float, 
 func _fold_y(x):
 	return 184.0 + x * (115.0 / 305.0)
 
-func _ground_polygon(points: PackedVector2Array, side, shade = Color.WHITE, depth = 0.0):
-	var uv = PackedVector2Array()
-	var travel = -_ground_displacement(side, battle_clock) / Vector2(760, 507)
-	for p in points:
-		uv.append(p / Vector2(760, 507) + travel + Vector2(depth, -depth * 0.55))
-	draw_colored_polygon(points, shade.darkened(0.18), uv, textures.get(_battle_environment(), textures.battle_terrain))
+func _scroll_ground():
+	var travel = -_ground_displacement(0,battle_clock) / Terrain.TILE
+	for i in range(ground_layers.size()):
+		ground_layers[i].material.set_shader_parameter("travel",travel if i%2==0 else -travel)
+
+func _prepare_ground():
+	if not is_inside_tree(): return
+	if ground_layers.is_empty():
+		ground_meshes = Terrain.new(self)
+		for i in range(ground_meshes.meshes.size()):
+			ground_layers.append(ground_meshes.layer(self,i))
+	ground_texture = _asset(_battle_environment())
+	if not ground_texture: ground_texture = _asset("battle_terrain")
+	for layer in ground_layers: layer.queue_redraw()
+	_scroll_ground()
 
 func _battle_ground():
-	var a = Vector2(0, _fold_y(0))
-	var b = Vector2(1600, _fold_y(1600))
-	_ground_polygon(PackedVector2Array([a, b, Vector2(1600, 900), Vector2(0, 900)]), 0, Color("b6b4a4"))
-	_ground_polygon(PackedVector2Array([Vector2.ZERO, Vector2(1600, 0), b, a]), 1, Color("c5c3b4"))
-	# Narrow oblique accordion: compress terrain into alternating lit/shaded facets.
-	# Both armies share one projected ground plane, with opposing scrolling cameras.
-	for segment in range(64):
-		var x0 = segment * 25.0
-		var x1 = x0 + 25
-		for strip in range(3):
-			var shade = [Color("9aaba2"), Color("5c7776"), Color("b8b99a")][strip]
-			_ground_polygon(PackedVector2Array([Vector2(x0, _fold_edge(x0, strip)), Vector2(x1, _fold_edge(x1, strip)), Vector2(x1, _fold_edge(x1, strip + 1)), Vector2(x0, _fold_edge(x0, strip + 1))]), strip % 2, shade, strip * 0.13)
-	if textures.has("battle_edges") and _battle_environment()=="battle_terrain":
+	if _battle_environment()=="battle_terrain" and _asset("battle_edges"):
 		draw_texture_rect(textures.battle_edges, Rect2(0, 80, 1600, 760), false, Color(0.62, 0.68, 0.58))
 	_draw_environment_border()
 
@@ -3401,7 +3649,7 @@ func _fold_edge(x, edge):
 	return _fold_y(x) - 9 + edge * 6 + sin(x * 0.041) * 2.4 + sin(x * 0.019 + edge * 1.6) * 1.5
 
 func _effect(cell, r: Rect2, color = Color.WHITE):
-	if textures.has("combat_fx"):
+	if _asset("combat_fx"):
 		var tex = textures.combat_fx
 		var tile = tex.get_size() / 2
 		draw_texture_rect_region(tex, r, Rect2(Vector2(cell % 2, int(cell / 2.0)) * tile, tile), color)
@@ -3468,7 +3716,7 @@ func _wreck_in_view(side,slot):
 	return Rect2(125,195,1350,555).has_point(p)
 
 func _destruction_frame(frame, r: Rect2, color = Color.WHITE):
-	if textures.has("destruction_fx"):
+	if _asset("destruction_fx"):
 		var tex = textures.destruction_fx
 		var cell = tex.get_size() / 4.0
 		draw_texture_rect_region(tex, r, Rect2(Vector2(frame % 4, int(frame / 4.0)) * cell, cell), color)
@@ -3578,7 +3826,7 @@ func _draw_shot(shot):
 			draw_string(bold,text_pos,label,HORIZONTAL_ALIGNMENT_LEFT,-1,label_size,ink)
 			var feedback=""
 			if e.remaining==0 and not e.miss: feedback+=" 击毁"
-			elif not e.miss and report.ruleset in ["classic-combat-v0.10","classic-combat-v0.14","classic-combat-v0.20","classic-combat-v0.22","classic-combat-v0.24.3","classic-combat-v0.26","classic-combat-v0.31","classic-combat-v0.37"]:
+			elif not e.miss and e.damage>0 and report.ruleset in ["classic-combat-v0.10","classic-combat-v0.14","classic-combat-v0.20","classic-combat-v0.22","classic-combat-v0.24.3","classic-combat-v0.26","classic-combat-v0.31","classic-combat-v0.37","classic-combat-v0.39"]:
 				var attacker=""
 				var defender=""
 				for st in report.initial[int(e.side)]:
@@ -4750,6 +4998,7 @@ func _dispatch_qa(out):
 	return true
 
 func _qa_capture(out, name, keep_toast=false):
+	queue_redraw()
 	if not keep_toast: toast_until = 0
 	await get_tree().create_timer(0.09).timeout
 	await RenderingServer.frame_post_draw
@@ -5248,7 +5497,7 @@ func _v11_qa(out):
 	var core_images = {}
 	for core in catalog.coreList:
 		var key = _core_texture(core.id)
-		if not textures.has(key) or core_images.has(key):
+		if not _asset(key) or core_images.has(key):
 			print("V11_FAILED: duplicate core texture")
 			return false
 		core_images[key] = true
@@ -5433,12 +5682,19 @@ func _experience_action(id, data):
 		var options=["all","stage","dungeon","mine","raid","gather-return","raid-return","world","training"]
 		report_type=options[(options.find(report_type)+1)%options.size()]
 		report_page=0
+	elif id == "onlyReceipts":
+		report_type="all" if report_type=="receipts" else "receipts"
+		report_page=0
+	elif id == "clearReportFilter":
+		report_type="all"
+		report_result="all"
+		report_page=0
 	elif id == "reportResult":
 		var options=["all","win","loss"]
 		report_result=options[(options.find(report_result)+1)%3]
 		report_page=0
 	elif id == "reportRefresh":
-		report_rows=info.archive.duplicate(true)
+		_snapshot_reports()
 		report_page=0
 	elif id == "budget" or id == "fullBudget":
 		var plan={"op":"coreBudget","classId":CLASSES[selected_class],"tier":tier if id=="budget" else 7,"count":maxi(1,quantity) if id=="budget" else int(info.leadership)*6}
@@ -5461,15 +5717,18 @@ func _experience_action(id, data):
 	elif id == "departurePlan":
 		var site=_site()
 		var q=info.marchQuotes[site.id]
-		var load=0
-		var count=0
-		for st in draft:
-			if st!=null:
-				load+=st.count*info.unitStats[st.unitId].load
-				count+=st.count
-		var amount=mini(load,site.reserve)
-		var gather=_effective_time(ceilf(amount*3600000.0/q.gatherRate)) if site.kind=="mine" else 0
-		_details("本次出征计划","编队 %d 辆 · 运力 %s\n\n去程 %s / 返程 %s\n%s\n\n以上按当前编辑的编队估算；到达后战损、矿储变化会影响实际采集。突袭收益以交战结果为准，返城后入库。"%[count,_amount(load),_time(q.outboundMs),_time(q.returnMs),"预计采集 %s · 采速 %s / 时\n采集 %s · 预计归队 %s\n相当于同类自产 %.2f 小时（未扣战损）"%[_amount(amount),_amount(q.gatherRate),_time(gather),_time(q.outboundMs+q.returnMs+gather),float(amount)/maxf(1,q.localRate)] if site.kind=="mine" else "突袭无采集等待，预计往返 "+_time(q.outboundMs+q.returnMs)])
+		var estimate=_gather_estimate(site,draft)
+		var lines=["编队 %d 辆 · 运力 %s"%[estimate.vehicles,_amount(estimate.load)],"去程 %s / 返程 %s"%[_time(q.outboundMs),_time(q.returnMs)]]
+		if site.kind=="mine":
+			lines.append("预计采集 %s · 采速 %s / 时"%[_amount(estimate.amount),_amount(q.gatherRate)])
+			lines.append("采集 %s · 预计归队 %s"%[_time(estimate.gather),_time(estimate.duration)])
+			if q.localRate>0: lines.append("相当于同类自产 %.2f 小时（未扣战损）"%(float(estimate.amount)/q.localRate))
+			lines.append("\n预计归队时可用仓容 %s · 入库 %s · 超量丢弃 %s"%[_amount(estimate.space),_amount(estimate.store),_amount(estimate.excess)])
+			lines.append("按当前编队和全程自产估算。战损、矿储变化、其他队伍归队、升级和资源支出都会影响实际入库。")
+		else:
+			lines.append("突袭无采集等待，预计往返 "+_time(q.outboundMs+q.returnMs))
+			lines.append("突袭收益以交战结果为准，返城后入库。")
+		_details("本次出征计划","\n".join(lines))
 	elif id == "settingsAdvanced": settings_advanced = not settings_advanced
 	elif id == "volumeDown" or id == "volumeUp":
 		audio_volume = clampf(audio_volume + (-0.1 if id == "volumeDown" else 0.1), 0, 1)
@@ -5507,7 +5766,10 @@ func _experience_action(id, data):
 	elif id == "mapIntel":
 		var choices = ["all","known","unknown","guarded"]
 		map_intel = choices[(choices.find(map_intel) + 1) % 4]
-	elif id == "expeditionHistory": _navigate("reports"); report_type="all"
+	elif id == "expeditionHistory":
+		_navigate("reports")
+		report_type="receipts"
+		report_result="all"
 	elif id.begins_with("returnReceipt:"): _return_receipt(data)
 	elif id == "worldPreset":
 		if s.presets.is_empty():
@@ -5711,7 +5973,7 @@ func _upgrade_benefits(id):
 	elif id == "hq": lines.append("其他建筑可升至指挥中心等级，最高120；13级开放第二制造厂与改装厂，21级起每日补给额外1技能点。")
 	elif id == "warehouse":
 		var q=info.buildingBenefits[id]
-		lines.append("每种资源自产容量 %s → %s，已计入科技与VIP。奖励和归队物资允许超过自产容量。" % [_amount(q.capacity),_amount(q.nextCapacity)])
+		lines.append("每种资源自产容量 %s → %s，已计入科技与VIP。采集归队超额丢弃，战役奖励与据点战利品可超仓。" % [_amount(q.capacity),_amount(q.nextCapacity)])
 		lines.append("仓储保护比例 %.2f%% → %.2f%%；每项保护额度 %s → %s。"%[info.protection.bps/100.0,info.protection.nextBps/100.0,_amount(info.protection.limit),_amount(floor(q.nextCapacity*info.protection.nextBps/10000))])
 	elif id == "lab": lines.append("允许科技研究至科研中心等级，最高120；所有前置依赖仍须满足。")
 	else:
@@ -5860,6 +6122,9 @@ func _map_matches(site):
 	return true
 
 func _battle_environment():
+	return battle_environment
+
+func _resolve_battle_environment():
 	var title = report.get("title", "")
 	if report.get("target",{}).get("type","")=="dungeon":
 		for d in catalog.dungeons:
@@ -6030,15 +6295,22 @@ func _progress_details():
 	for b in progress_report.battles: lines.append(("胜利 · " if b.winner==0 else "失利 · ")+b.title+" · 待修 %d / 永损 %d"%[b.get("repairable",0),b.get("destroyed",0)])
 	_details("完整休整记录","\n".join(lines))
 
-func _filtered_reports():
+func _snapshot_reports():
+	# Freeze list order until refresh, not the nested reward and casualty data.
+	report_rows.clear()
+	for row in info.archive: report_rows.append({"id":row.id})
+
+func _filtered_reports(current_by_id=null):
 	var rows=[]
+	if current_by_id==null:
+		current_by_id={}
+		for current in info.archive: current_by_id[current.id]=current
 	for saved in report_rows:
-		var r=saved
-		for current in info.archive:
-			if current.id==saved.id:
-				r=current
-				break
-		if report_type!="all" and r.category!=report_type: continue
+		var r=current_by_id.get(saved.id)
+		if r==null: continue
+		if report_type=="receipts":
+			if not r.receipt: continue
+		elif report_type!="all" and r.category!=report_type: continue
 		if report_result=="win" and r.winner!=0: continue
 		if report_result=="loss" and r.winner==0: continue
 		rows.append(r)
@@ -6828,24 +7100,37 @@ func _combat_qa(out, revision="v20"):
 	await _qa_capture(out,revision+"-repair-cost")
 	var unit_cost=info.unitStats.tank_t7.repair.unitCost.crystal
 	var wallet_before=s.wallet.crystal
+	var initial_stock=s.available.duplicate()
 	command({"type":"repair","unitId":"tank_t7","count":2})
 	await _settled()
 	if s.jobs.repair.unitCost.crystal!=unit_cost or absf(wallet_before-s.wallet.crystal-unit_cost*2)>1:
 		print(revision+"_FAILED repair quote")
 		return false
-	var q=info.repairAll.duplicate(true)
-	wallet_before=s.wallet.crystal
-	_action("repairAll")
-	if not confirm_dialog.visible: return false
-	await _qa_capture(out,revision+"-repair-all-confirm")
-	_confirm_action()
-	confirm_dialog.hide()
+	command({"type":"rest","minutes":1440})
 	await _settled()
-	if info.repairAll.count!=0 or s.jobs.has("repair") or absf(wallet_before-s.wallet.crystal-q.cost.crystal)>1:
+	if s.available.tank_t7!=initial_stock.tank_t7+2 or s.jobs.has("repair"): return false
+	if not rest_summary.visible: return false
+	await _base32_mouse(Vector2(800,450))
+	if rest_summary.visible: return false
+	var q=info.repairAll.duplicate(true)
+	if q.rows.size()!=4 or q.count!=26: return false
+	wallet_before=s.wallet.crystal
+	var start_time=s.now
+	if not await _dispatch_qa_click("repairAll"): return false
+	if confirm_dialog.visible: return false
+	await _settled()
+	var produced=minf(maxf(0,info.capacity-wallet_before),info.rates.crystal*(s.now-start_time)/3600000.0)
+	if info.repairAll.count!=0 or info.queues.repair.active!=1 or info.queues.repair.waiting!=3 or absf(wallet_before+produced-s.wallet.crystal-q.cost.crystal)>1:
 		print(revision+"_FAILED repair all quote")
 		return false
+	await _qa_capture(out,revision+"-repair-all-queued")
+	command({"type":"rest","minutes":1440})
+	await _settled()
+	if s.jobs.has("repair") or not rest_summary.visible: return false
+	await _base32_mouse(Vector2(800,450))
+	if rest_summary.visible: return false
 	for id in ["tank_t1","tank_t7","spg_t7","rocket_t7"]:
-		if s.available[id]<7 or s.damaged[id]!=0: return false
+		if s.available[id]!=initial_stock[id]+7 or s.damaged[id]!=0: return false
 	await _qa_capture(out,revision+"-repair-completed")
 	muted=original_mute
 	_stop_battle_audio()
@@ -8239,7 +8524,10 @@ func _draw_district_scene(kind):
 	if not sites.any(func(entry):return entry[0]==district_building): district_building=sites[0][0]
 	_cover("district_"+kind,Rect2(0,82,1190,754))
 	for i in range(76): draw_rect(Rect2(0,82+i,1190,1),Color(0.02,0.04,0.03,0.8*(1-i/76.0)))
-	_button("nav:base","← 主基地",Rect2(25,101,159,39),"base")
+	if not navigation_history.is_empty() and navigation_history.back().screen=="base" and navigation_history.back().get("base_panel","")=="construction":
+		_button("goBack","← 建设清单",Rect2(25,101,159,39))
+	else:
+		_button("nav:base","← 主基地",Rect2(25,101,159,39),"base")
 	_text("/  "+names[kind],Vector2(204,131),24,TEXT,true)
 	_fit_text("点击建筑选择设施 · 右侧升级或使用功能",Vector2(590,128),570,18,GOLD)
 	for item in sites:
@@ -8571,8 +8859,8 @@ func _workshops30_qa(out):
 		if jobs.size()!=1 or s.arsenal.cores.tank_core7!=cores-500: return _workshops30_fail("500 order charge "+id)
 		if jobs[0].unitCost!=q.unitCost or jobs[0].duration!=q.duration: return _workshops30_fail("quoted snapshot "+id)
 		district_building="hq"
-		if not await _dispatch_qa_click("nav:industry"): return false
-		if district_building!=id: return _workshops30_fail("workshop breadcrumb "+id)
+		if not await _dispatch_qa_click("goBack"): return false
+		if screen!="industry" or district_building!=id: return _workshops30_fail("workshop breadcrumb "+id)
 	if factory_times.factory2>=factory_times.factory: return _workshops30_fail("local factory speed")
 	# Check quoted first/repeat rewards on their actual mission pages.
 	campaign_mode="stage"
@@ -8645,6 +8933,7 @@ func _workshops30_qa(out):
 	return true
 
 func _archive_type_label(kind):
+	if kind=="receipts": return "全部归队收据"
 	return {"all":"全部类型","stage":"主线副本","dungeon":"核心副本","mine":"资源点进攻","raid":"据点突袭","gather-return":"采集资源归队","raid-return":"突袭部队归队","training":"战术演习","world":"历史世界行动"}.get(kind,"历史世界行动")
 
 func _wallet_total(wallet):
@@ -8685,7 +8974,9 @@ func _expeditions31_qa(out):
 	await _dispatch_qa_click("deploymentCancel")
 	_navigate("base")
 	var receipt_count=s.get("expeditionLog",[]).size()
-	await _dispatch_qa_click("rest:480")
+	rest_input.text="8"
+	rest_input.text_changed.emit("8")
+	if not await _dispatch_qa_click("restCustom"): return false
 	await _settled()
 	if not rest_summary.visible or confirm_dialog.visible or not s.marches.is_empty() or s.expeditionLog.size()!=receipt_count+1: return false
 	var receipt=s.expeditionLog[0]

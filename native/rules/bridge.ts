@@ -1,4 +1,4 @@
-import { archiveRows } from '../../src/core/archive';
+import { ArchiveProjection, ViewChannel, EnemyProfiles } from './projection';
 import { protectionLedger } from '../../src/core/protection';
 import { MAX_PRODUCTION_BATCH } from '../../src/core/growth';
 import {
@@ -50,6 +50,7 @@ import {
   readdirSync,
   openSync,
   closeSync,
+  writevSync,
   fsyncSync,
   statSync,
 } from 'node:fs';
@@ -74,6 +75,7 @@ import {
   execute,
   newGame,
   assertState,
+  sealReports,
   capacity,
   commanderLevel,
   commanderRank,
@@ -114,6 +116,8 @@ export class NativeStore {
   private closed = false;
   private dirty = false;
   private lastFlush = 0;
+  private channel = new ViewChannel();
+  private history = new ArchiveProjection();
   private rootUntil = 0;
   private rootFailures = 0;
   private rootRetryAt = 0;
@@ -168,20 +172,55 @@ export class NativeStore {
     if (!/^[a-zA-Z0-9_-]{1,100}$/.test(id)) throw Error('存档编号无效');
     return join(this.root, id + suffix);
   }
-  atomic(path: string, text: string) {
+  atomic(path: string, text: string | Buffer[]) {
     const tmp = path + '.tmp';
     const fd = openSync(tmp, 'w');
     try {
-      writeFileSync(fd, text);
+      if (typeof text === 'string') writeFileSync(fd, text);
+      else {
+        // Keep the already-encoded archive in UTF-8. Avoid a second giant JS
+        // string, and account for partial writes before flushing/replacing.
+        let chunks = text;
+        while (chunks.length) {
+          let written = writevSync(fd, chunks);
+          if (written <= 0) throw Error('存档写入不完整');
+          let first = 0;
+          while (first < chunks.length && written >= chunks[first].length) {
+            written -= chunks[first++].length;
+          }
+          chunks = chunks.slice(first);
+          if (written) chunks[0] = chunks[0].subarray(written);
+        }
+      }
       fsyncSync(fd);
     } finally {
       closeSync(fd);
     }
     renameSync(tmp, path);
   }
+  private encodedArchive?: { reports: GameState['reports']; bytes: Buffer };
+  private encode(s: GameState) {
+    const { reports, ...live } = s;
+    if (!reports.length || reports.some((r) => !Object.isFrozen(r))) {
+      this.encodedArchive = undefined;
+      return JSON.stringify(s);
+    }
+    const prev = this.encodedArchive;
+    const bytes =
+      prev &&
+      prev.reports.length === reports.length &&
+      reports.every((r, i) => prev.reports[i] === r)
+        ? prev.bytes
+        : Buffer.from(JSON.stringify(reports));
+    // One bounded entry. No cross-save reuse by report id alone.
+    if (bytes !== prev?.bytes)
+      this.encodedArchive =
+        bytes.length <= 8 * 1024 * 1024 ? { reports: reports.slice(), bytes } : undefined;
+    return [Buffer.from('{"reports":'), bytes, Buffer.from(',' + JSON.stringify(live).slice(1))];
+  }
   read(id: string, backup = false): GameState {
     const s = JSON.parse(readFileSync(this.path(id, backup ? '.backup' : '.json'), 'utf8'));
-    assertState(s);
+    sealReports(s);
     if (s.id !== id) throw Error('存档身份不一致');
     enableArsenal(s);
     enableIndustry(s);
@@ -190,7 +229,7 @@ export class NativeStore {
     assertState(s);
     return s;
   }
-  list() {
+  list(justWritten = false) {
     const ids = new Set(
       readdirSync(this.root)
         .filter((n) => (n.endsWith('.json') && n !== 'active.json') || n.endsWith('.backup'))
@@ -232,7 +271,9 @@ export class NativeStore {
           recoverable: backup,
         });
         try {
-          return [summary(this.read(id))];
+          // Immediately after a synchronous save the active state has already
+          // passed validation. A standalone "list" still checks disk corruption.
+          return [summary(justWritten && id === this.state?.id ? this.state : this.read(id))];
         } catch {
           try {
             return [summary(this.read(id, true), true)];
@@ -244,7 +285,7 @@ export class NativeStore {
       .sort((a, b) => b.savedAt - a.savedAt || a.id.localeCompare(b.id));
   }
   activate(s: GameState) {
-    assertState(s);
+    sealReports(s);
     this.atomic(join(this.root, 'active.json'), JSON.stringify({ id: s.id }));
     this.state = s;
     return s;
@@ -255,13 +296,14 @@ export class NativeStore {
     return this.install(s);
   }
   private install(s: GameState) {
-    assertState(s);
+    sealReports(s);
     const primary = this.path(s.id),
       backup = this.path(s.id, '.backup');
     if (existsSync(primary) || existsSync(backup)) throw Error('存档编号已存在');
     try {
-      this.atomic(primary, JSON.stringify(s));
-      this.atomic(backup, JSON.stringify(s));
+      const encoded = this.encode(s);
+      this.atomic(primary, encoded);
+      this.atomic(backup, encoded);
       this.activate(s);
       this.dirty = false;
       this.lastFlush = Date.now();
@@ -288,8 +330,8 @@ export class NativeStore {
     const now = Date.now() + (s.timeOffset ?? 0);
     const elapsed = Math.max(0, now - s.now);
     const next = advance(s, now);
-    assertState(next);
-    this.atomic(this.path(next.id), JSON.stringify(next));
+    sealReports(next);
+    this.atomic(this.path(next.id), this.encode(next));
     this.activate(next);
     this.dirty = false;
     this.lastFlush = Date.now();
@@ -311,41 +353,45 @@ export class NativeStore {
     return 0;
   }
   commit(s: GameState) {
-    assertState(s);
-    this.atomic(this.path(this.state.id, '.backup'), JSON.stringify(this.state));
-    this.atomic(this.path(s.id), JSON.stringify(s));
+    sealReports(s);
+    this.atomic(this.path(this.state.id, '.backup'), this.encode(this.state));
+    this.atomic(this.path(s.id), this.encode(s));
     this.state = s;
     this.dirty = false;
     this.lastFlush = Date.now();
   }
   tick(now = Date.now()) {
-    this.state = advance(this.state, now + (this.state.timeOffset ?? 0));
+    const next = advance(this.state, now + (this.state.timeOffset ?? 0));
+    if (next.reports[0] !== this.state.reports[0]) sealReports(next);
+    this.state = next;
     this.dirty = true;
     if (Date.now() - this.lastFlush >= 10000) this.flush();
   }
   flush() {
     if (this.state && this.dirty) {
-      this.atomic(this.path(this.state.id), JSON.stringify(this.state));
+      this.atomic(this.path(this.state.id), this.encode(this.state));
       this.dirty = false;
       this.lastFlush = Date.now();
     }
   }
-  view(prestigePage = 0) {
+  view(prestigePage = 0, channel = false) {
     const s = this.state;
+    const ready = usableFormation(s);
+    const power = powerOverview(s, ready);
+    const jobs = queueView(s);
+    const buildingWait = queueWait(s, 'building');
+    const researchWait = queueWait(s, 'research');
+    const cleared = new Set(s.cleared);
+    const history = (channel ? this.history : new ArchiveProjection()).project(s);
     // Historical event streams are requested only for replay, avoiding large polling payloads.
     const { receipts, reports, ...state } = s;
     return {
       state: {
         ...state,
-        reports: reports.map(({ events, initial, final, actions, ...r }) => ({
-          ...r,
-          transport: transportStatus(s, r as any),
-        })),
+        reports: history.reports,
       },
       info: {
-        archive: archiveRows(s).map((r) =>
-          r.mode === 'world' ? { ...r, transport: transportStatus(s, r as any) } : r,
-        ),
+        archive: history.archive,
         commanderStats: commanderStats(s.tech, s.commander),
         dispatch: dispatchOverview(s),
         progression: progression(s),
@@ -356,7 +402,7 @@ export class NativeStore {
           block: dungeonBlock(s, d),
           cleared: s.arsenal?.cleared.includes(d.id) ?? false,
         })),
-        attributes: attributeSheet(s, usableFormation(s)),
+        attributes: attributeSheet(s, ready, power),
         vip: {
           ...vipBenefits(s),
           paidGold: s.vip?.paidGold ?? 0,
@@ -381,7 +427,7 @@ export class NativeStore {
             ];
           }),
         ),
-        jobs: queueView(s),
+        jobs,
         facilities: Object.fromEntries(
           productionFacilities.map((id) => {
             const q = queueStatus(s, 'production', id);
@@ -398,9 +444,8 @@ export class NativeStore {
                 waitingSlots: q.waitingSlots,
                 upgrade: {
                   ...facilityUpgradeQuote(s, id),
-                  waitMs: queueWait(s, 'building'),
-                  booked:
-                    queueView(s).find((j) => j.kind === 'building' && j.target === id) ?? null,
+                  waitMs: buildingWait,
+                  booked: jobs.find((j) => j.kind === 'building' && j.target === id) ?? null,
                 },
               },
             ];
@@ -414,8 +459,8 @@ export class NativeStore {
           destroyed: Object.values(s.destroyedUnits).reduce((n, v) => n + v, 0),
         },
         stageStatus: content.stageNames.map((_, i) => ({
-          cleared: s.cleared.includes(i),
-          unlocked: i === 0 || s.cleared.includes(i - 1),
+          cleared: cleared.has(i),
+          unlocked: i === 0 || cleared.has(i - 1),
         })),
         construction: [...Object.keys(content.buildingNames), 'factory2', 'refit'].map((id) => {
           const extra = id === 'factory2' || id === 'refit';
@@ -428,7 +473,7 @@ export class NativeStore {
             cost: extra ? quote!.unitCost : materialCost(s, content.upgradeCost(b, s.buildings[b])),
             duration: effectiveTime(s, extra ? quote!.duration : buildingDuration(s, b)),
             block: extra ? quote!.block : (upgradeBlock(s, b) ?? ''),
-            booked: queueView(s).find((j) => j.kind === 'building' && j.target === id) ?? null,
+            booked: jobs.find((j) => j.kind === 'building' && j.target === id) ?? null,
           };
         }),
         buildingBenefits: Object.fromEntries(
@@ -479,15 +524,15 @@ export class NativeStore {
               unitCost: content.researchCost(s.tech[t as keyof typeof s.tech]),
               duration: effectiveTime(s, researchDuration(s, t as any)),
               rawDuration: researchDuration(s, t as any),
-              waitMs: queueWait(s, 'research'),
-              duplicate: allJobs(s).some((j) => j.kind === 'research' && j.target === t),
-              booked: queueView(s).find((j) => j.kind === 'research' && j.target === t) ?? null,
+              waitMs: researchWait,
+              duplicate: jobs.some((j) => j.kind === 'research' && j.target === t),
+              booked: jobs.find((j) => j.kind === 'research' && j.target === t) ?? null,
             },
           ]),
         ),
         marchQuotes: Object.fromEntries(
           s.world.map((site) => {
-            const q = marchQuote(s, site, usableFormation(s));
+            const q = marchQuote(s, site, ready);
             const localRate = rate(s, site.resource);
             return [
               site.id,
@@ -547,16 +592,16 @@ export class NativeStore {
         leadershipQuote: leadershipQuote(s),
         prestigeLevel: prestigeLevel(s),
         prestige: prestigeOverview(s, prestigePage * 10 + 1, 10),
-        power: powerOverview(s, usableFormation(s)),
+        power,
         formationPlans: {
-          power: arrangedFormation(s, 'power'),
-          tier: arrangedFormation(s, 'tier'),
+          power: arrangedFormation(s, 'power', power.units),
+          tier: arrangedFormation(s, 'tier', power.units),
         },
         rates: Object.fromEntries(resources.map((r) => [r, rate(s, r)])),
         blocks: Object.fromEntries(
           Object.keys(content.buildingNames).map((b) => [b, upgradeBlock(s, b as any) ?? '']),
         ),
-        usable: usableFormation(s),
+        usable: ready,
         suggestedFormation: maxFormation(s),
         presetLoads: s.presets.map((p) => ({
           name: p.name,
@@ -617,6 +662,7 @@ export class NativeStore {
       extra: any = {};
     if (r.op === 'boot') {
       const elapsed = this.boot();
+      const enemies = r.compactEnemies === true ? new EnemyProfiles() : null;
       extra = {
         catalog: {
           ...content,
@@ -624,38 +670,53 @@ export class NativeStore {
           coreList,
           coreChapters,
           coreNames,
-          dungeons: dungeons.map((d) => ({
-            ...d,
-            enemy: {
-              army: dungeonArmy(d),
-              commander: commanderStats({ march: d.guardTech, ballistics: d.guardTech }),
-            },
-            repeatGrowth: dungeonGrowth(d, false),
-            power: armyPower(
-              dungeonArmy(d),
-              commanderStats({ march: d.guardTech, ballistics: d.guardTech }),
-            ),
-          })),
+          ...(enemies ? { enemyProfiles: enemies.profiles } : {}),
+          dungeons: dungeons.map((d) => {
+            const troops = dungeonArmy(d);
+            const commander = commanderStats({ march: d.guardTech, ballistics: d.guardTech });
+            return {
+              ...d,
+              enemy: {
+                army: enemies?.encode(troops) ?? troops,
+                commander,
+              },
+              repeatGrowth: dungeonGrowth(d, false),
+              power: armyPower(troops, commander),
+            };
+          }),
           vipLevels,
           fieldLibrary,
-          stages: content.stageNames.map((name, i) => ({
-            name,
-            hint: content.stageHints[i],
-            formation: content.stageFormation(i),
-            enemy: { army: army(content.stageFormation(i)), commander: commanderStats() },
-            reward: content.stageReward(i, true),
-            repeatReward: content.stageReward(i, false),
-            growth: content.stageGrowth(i, true),
-            repeatGrowth: content.stageGrowth(i, false),
-            chapter: Math.floor(i / 16),
-            number: (i % 16) + 1,
-          })),
+          stages: content.stageNames.map((name, i) => {
+            const formation = content.stageFormation(i);
+            const troops = army(formation);
+            return {
+              name,
+              hint: content.stageHints[i],
+              formation,
+              enemy: { army: enemies?.encode(troops) ?? troops, commander: commanderStats() },
+              reward: content.stageReward(i, true),
+              repeatReward: content.stageReward(i, false),
+              growth: content.stageGrowth(i, true),
+              repeatGrowth: content.stageGrowth(i, false),
+              chapter: Math.floor(i / 16),
+              number: (i % 16) + 1,
+            };
+          }),
         },
         elapsed,
-        saves: this.list(),
+        saves: this.list(true),
       };
     } else {
       if (!this.state) throw Error('请先加载存档');
+      // A lost load/import response can leave a queued command bound to the
+      // previous save. Check its origin before any side effects, including flush.
+      if (
+        r.expectedSaveId !== undefined &&
+        r.expectedSaveId !== this.state.id &&
+        r.op !== 'tick' &&
+        r.op !== 'list'
+      )
+        throw Error('存档已切换，请核对当前档案后重试');
       switch (r.op) {
         case 'tick':
           this.tick();
@@ -670,9 +731,13 @@ export class NativeStore {
             Date.now() + (this.state.timeOffset ?? 0),
             r.id ?? randomUUID(),
           );
-          this.commit(result.state);
+          // Receipt replay returns the exact prior state. Rewriting it would also
+          // replace the real pre-command backup with a copy of the current state.
+          if (result.state !== this.state) this.commit(result.state);
           message = result.result;
-          if (r.command?.type === 'presetLoad') {
+          // Preset slots can move or disappear after the original command.
+          // On replay only the text in the original receipt is authoritative.
+          if (r.command?.type === 'presetLoad' && result.state !== beforeState) {
             const p = this.state.presets[r.command.index];
             extra.presetLoad = { name: p.name, ...formationAvailability(this.state, p.formation) };
           }
@@ -743,7 +808,7 @@ export class NativeStore {
             extra.formationSaved = true;
           } else this.tick();
           this.flush();
-          extra.saves = this.list();
+          extra.saves = this.list(true);
           message = '当前存档已保存';
           break;
         case 'copy': {
@@ -763,31 +828,31 @@ export class NativeStore {
           copy.id = randomUUID();
           copy.nickname = r.nickname.trim();
           this.install(copy);
-          extra.saves = this.list();
+          extra.saves = this.list(true);
           message = '当前进度已另存为独立存档，原档保留';
           break;
         }
         case 'new':
           this.flush();
           this.create(r.nickname, r.seed);
-          extra.saves = this.list();
+          extra.saves = this.list(true);
           message = '新基地已建立';
           break;
         case 'load':
           extra.elapsed = this.load(r.id);
-          extra.saves = this.list();
+          extra.saves = this.list(true);
           message = '存档已载入';
           break;
         case 'restore': {
           const backup = this.read(this.state.id, true);
           const restored = advance(backup, Date.now() + (backup.timeOffset ?? 0));
-          assertState(restored);
+          sealReports(restored);
           // Prepare completely before replacing the current primary file.
-          this.atomic(this.path(restored.id), JSON.stringify(restored));
+          this.atomic(this.path(restored.id), this.encode(restored));
           this.state = restored;
           this.dirty = false;
           this.lastFlush = Date.now();
-          extra.saves = this.list();
+          extra.saves = this.list(true);
           message = '已恢复最近一次操作前的存档';
           break;
         }
@@ -802,7 +867,7 @@ export class NativeStore {
           const s = await parseSave(r.text);
           s.id = randomUUID();
           this.install(advance(s, Date.now() + (s.timeOffset ?? 0)));
-          extra.saves = this.list();
+          extra.saves = this.list(true);
           message = '已导入为独立存档';
           break;
         }
@@ -816,10 +881,15 @@ export class NativeStore {
     }
     const response = {
       ok: true,
-      ...this.view(
-        Number.isSafeInteger(r.prestigePage) && r.prestigePage >= 0 && r.prestigePage < 100000000
-          ? r.prestigePage
-          : 0,
+      ...this.channel.encode(
+        this.view(
+          Number.isSafeInteger(r.prestigePage) && r.prestigePage >= 0 && r.prestigePage < 100000000
+            ? r.prestigePage
+            : 0,
+          typeof r.viewToken === 'string',
+        ),
+        r.viewToken,
+        ['boot', 'load', 'new', 'copy', 'restore', 'import'].includes(r.op),
       ),
       ...extra,
       message,

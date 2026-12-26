@@ -10,7 +10,11 @@ func _add_row(id):
 
 func sync():
 	visible=host.screen=="base" and host.base_panel=="research" and not host.s.is_empty() and not host._modal_open()
-	if not visible: return
+	if not visible:
+		if not prepared and host.screen=="base" and host.base_panel=="dispatch" and host.catalog.has("researchTree"):
+			_prepare(host.catalog.researchTree)
+		return
+	prepared=true
 	var key=str(host.s.revision)+":"+str(host._command_pending())+":"+str(host.ui_scale)
 	if key==update_key: return
 	update_key=key
@@ -30,10 +34,8 @@ func sync():
 			var level=int(host.s.tech[node.id])
 			parts.effect.text="生命 %d→%d%% · 防御 %d→%d%% · %s"%[level*3,min(level+1,host.catalog.MAX_LEVEL)*3,level*2,min(level+1,host.catalog.MAX_LEVEL)*2,"满级" if maxed else duration]
 		parts.effect.tooltip_text=host.catalog.techDescriptions[node.id]+"\n"+gain+(" · 已满级" if maxed else " · 工时 "+duration)
-		parts.effect.add_theme_color_override("font_color",host.GOLD)
 		parts.cost.text="满级效果持续生效\n " if maxed else _compact_cost(cost)
 		parts.cost.tooltip_text=("已付材料：" if booked!=null else "所需材料：")+host._cost_text(cost)
-		parts.cost.add_theme_color_override("font_color",host.TEXT)
 		parts.upgrade.text="排队中" if booked!=null and booked.waiting else "研究中" if booked!=null else "已满级" if maxed else "直接研究"
 		parts.upgrade.disabled=booked!=null or block!="" or host._command_pending()
 		parts.upgrade.tooltip_text="材料已支付；完成前一项后自动开工" if booked!=null and booked.waiting else "项目正在研究" if booked!=null else block if block!="" else "点击扣除显示的材料并安排研究，无二次确认"

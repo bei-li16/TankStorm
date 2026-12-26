@@ -1,18 +1,23 @@
 import { army, extraFireChance, commanderStats } from './battle';
-import { unitList, units, rules } from './content';
+import { unitList, units } from './content';
 import type { ArmyStack, Formation, GameState, CombatStats } from './types';
 import { leadershipCapacity } from './commander';
 import { defenseStats } from './combat_research';
 
 const coverage = { tank: 3, tank_destroyer: 1, spg: 2, rocket: 6 };
+// Only immutable model data is shared between saves. Bonuses, inventory and
+// commanded formations are recalculated together for the current snapshot.
+const referenceByTier = Array.from({ length: 7 }, (_, i) => {
+  const peers = unitList.filter((u) => u.tier === i + 1);
+  return (4 * peers.reduce((sum, p) => sum + p.attack, 0)) / peers.length;
+});
 // Score relative defensive growth, not invulnerability against a chosen victim.
 // Baseline class durability is normalized into the tier's common whiteboard score.
 // Diminishing log gain remains finite for uncapped enemy research curves.
 export function flatDefenseFactor(st: ArmyStack) {
   const u = units[st.unitId],
     base = u.defense;
-  const peers = unitList.filter((p) => p.tier === u.tier);
-  const reference = (4 * peers.reduce((sum, p) => sum + p.attack, 0)) / peers.length;
+  const reference = referenceByTier[u.tier - 1];
   const inherent = st.baseDefense !== undefined ? 1 / (1 - base / reference) : 1;
   return inherent * (1 + 0.25 * Math.log(Math.max(1, defenseStats(st).flat / base)));
 }
@@ -34,41 +39,47 @@ function ability(st: ArmyStack) {
     (1 + defenseStats(st).rating / 10000);
   return damage * effectiveHp;
 }
-export const tierPower = Array.from({ length: 7 }, (_, i) => {
+const baseAbility = Object.fromEntries(
+  unitList.map((u) => [u.unitId, ability(army([{ unitId: u.unitId, count: 1 }])[0])]),
+);
+export const tierPower = referenceByTier.map((_, i) => {
   const baseline = unitList
     .filter((u) => u.tier === i + 1)
-    .map((u) => Math.sqrt(ability(army([{ unitId: u.unitId, count: 1 }])[0])));
+    .map((u) => Math.sqrt(baseAbility[u.unitId]));
   return Math.round((10 * baseline.reduce((a, b) => a + b, 0)) / baseline.length);
 });
 export function unitPower(
   st: ArmyStack,
   tactics: CombatStats = { initiative: st.initiative ?? 100, extraFire: st.extraFire ?? 100 },
 ) {
-  const u = units[st.unitId],
-    base = army([{ unitId: st.unitId, count: 1 }])[0];
+  const u = units[st.unitId];
   const initiative = 1 + Math.max(0, tactics.initiative - 100) / 1000;
   const extra = (1 + extraFireChance(tactics.extraFire, 100) / 20000) / 1.05;
   return Math.round(
-    tierPower[u.tier - 1] * Math.sqrt(ability(st) / ability(base)) * initiative * extra,
+    tierPower[u.tier - 1] * Math.sqrt(ability(st) / baseAbility[st.unitId]) * initiative * extra,
   );
 }
 export function armyPower(stacks: ArmyStack[], tactics?: CombatStats) {
   return stacks.reduce((n, st) => n + unitPower(st, tactics) * Math.ceil(st.totalHp / st.hp), 0);
 }
 export function powerUnits(s: GameState) {
+  const tactics = commanderStats(s.tech, s.commander);
   return Object.fromEntries(
     unitList.map((u) => [
       u.unitId,
       unitPower(
         army([{ unitId: u.unitId, count: 1 }], s.tech, s.commander.attackSkill, s.commander)[0],
-        commanderStats(s.tech, s.commander),
+        tactics,
       ),
     ]),
   );
 }
-export function arrangedFormation(s: GameState, mode: 'power' | 'tier'): Formation {
-  const cap = leadershipCapacity(s.commander.leadership),
-    power = powerUnits(s);
+export function arrangedFormation(
+  s: GameState,
+  mode: 'power' | 'tier',
+  power = powerUnits(s),
+): Formation {
+  const cap = leadershipCapacity(s.commander.leadership);
   const candidates = unitList.flatMap((u) => {
     let left = s.available[u.unitId];
     const stacks: { unitId: string; count: number }[] = [];
@@ -104,7 +115,7 @@ export function powerOverview(s: GameState, ready: Formation) {
     units: points,
     base: Object.fromEntries(unitList.map((u) => [u.unitId, tierPower[u.tier - 1]])),
     current: total(ready),
-    readyMax: total(arrangedFormation(s, 'power')),
+    readyMax: total(arrangedFormation(s, 'power', points)),
     ceiling: points[best.unitId] * cap * 6,
     bestUnit: best.unitId,
     cap,

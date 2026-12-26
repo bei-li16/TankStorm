@@ -1,12 +1,14 @@
 # TankStorm · 坦克风云经典归来
 
-一个面向 **Windows x64** 的原生单机策略游戏项目，重现早期基地建设、四兵种生产和六格编队的游玩体验。当前源码版本为 **0.40.0**，使用 Godot 4.6.2 绘制界面与战斗，通过本地 TypeScript 规则进程完成确定性结算和存档。
+一个面向 **Windows x64** 的原生单机策略游戏项目，重现早期基地建设、四兵种生产和六格编队的游玩体验。当前源码版本为 **0.41.0**，使用 Godot 4.6.2 绘制界面与战斗，通过本地 TypeScript 规则进程完成确定性结算和存档。
 
 本项目是个人怀旧重制，非官方客户端。图片、图标和音效使用项目自制素材；部分经典玩法参考公开资料，未核实的原版数值和细节明确标记为单机适配。
 
-**直接游玩：** 最新 Windows 免安装版：[v0.40.0 Release](https://github.com/bei-li16/TankStorm/releases/tag/v0.40.0)。本地最新构建目录为 `release/TankStorm-v0.40.0/`。完整解压后运行 `TankStorm.exe`，无需安装 Godot 或 Node.js；请保留包内所有文件。GitHub 自动生成的 Source code 包用于开发，不是可直接运行的游戏。
+**Windows x64 免安装版**　[下载 v0.41.0 便携 ZIP](https://github.com/bei-li16/TankStorm/releases/download/v0.41.0/TankStorm-v0.41.0-portable.zip) · [发布说明与校验文件](https://github.com/bei-li16/TankStorm/releases/tag/v0.41.0)。完整解压后双击 `TankStorm.exe`，保留包内所有文件。无需另装 Godot 或 Node.js。GitHub 的 Source code 压缩包仅供查阅源码。
 
-本次公开发布包含 v0.37—v0.40 的更新，汇总见 [发布说明](docs/69-v040-release.txt)。
+**v0.41.0 性能与存档优化**　原生客户端按需刷新页面，分批预取常用地图与战斗图集。采集前可检查预计入库及溢出，归队入口直接筛选收据。大存档的常规轮询仅同步变化字段，重复命令保留原操作前备份。详见[优化与复测](docs/73-optimization/README.md)及[架构与详细设计增补](docs/73-optimization/architecture.md)。
+
+v0.37—v0.40 的更新汇总见 [v0.40.0 发布说明](docs/69-v040-release.txt)。
 
 **v0.40.0 紧凑作业清单（已包含在 v0.40.0）：** 主基地右侧科研与建设清单压缩空白，每项保留等级、收益或升级目标、工时、完整材料、直接操作与详情入口；工作项原位置显示倒计时与金币加速。滚轮位置和建筑、科研独立记忆保持不变。车辆基础防御通过战斗技术中的反应装甲升级，每级+2%，和纵深防护的比例减伤分开显示。详见 [说明与验证](docs/68-v040-compact-operations.txt)。
 
