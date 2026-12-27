@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { dailySupply, leadershipQuote, prestigeRank } from '../core/commander';
+import { marchQuote, vipBenefits } from '../core/vip';
+import { scoutCost } from '../core/world';
 import {
   ArrowRight,
   ChevronRight,
@@ -804,6 +807,7 @@ export function CampaignScreen({
 }
 export function CommanderScreen({ state, run, busy }: ScreenProps) {
   const c = state.commander;
+  const q = leadershipQuote(state);
   return (
     <>
       <PageHeading
@@ -819,16 +823,7 @@ export function CommanderScreen({ state, run, busy }: ScreenProps) {
         <div>
           <span className="eyebrow">指挥官档案 · CLASSIC FRONT</span>
           <h2>
-            LV. {commanderLevel(state)}{' '}
-            <small>
-              {c.prestige >= 500
-                ? '少校'
-                : c.prestige >= 200
-                  ? '上尉'
-                  : c.prestige >= 50
-                    ? '中尉'
-                    : '少尉'}
-            </small>
+            LV. {commanderLevel(state)} <small>{prestigeRank(c.prestige)}</small>
           </h2>
           <p>
             累计经验 {number(c.xp)} · 声望 {number(c.prestige)}
@@ -839,7 +834,7 @@ export function CommanderScreen({ state, run, busy }: ScreenProps) {
           disabled={busy || Math.floor((state.now + 28800000) / 86400000) <= state.lastDaily}
           onClick={() => run({ type: 'daily' })}
         >
-          领取每日补给
+          领取每日补给 · 统率书 ×{dailySupply(state.buildings.hq).books}
         </button>
       </div>
       <div className="tech-grid">
@@ -848,14 +843,15 @@ export function CommanderScreen({ state, run, busy }: ScreenProps) {
           <h3>统率等级 {c.leadership}</h3>
           <p>单格携带上限 {leadershipCap(state)} 辆</p>
           <p className="muted">
-            持有 {c.books} 本统率书 · 下级需要 {c.leadership} 本
+            持有 {c.books} 本统率书 · 每次 1 本 · 成功率 {(q.chance / 100).toFixed(2)}%
           </p>
+          {q.block && <p className="muted">{q.block}</p>}
           <button
             className="secondary full"
-            disabled={busy || c.books < c.leadership || c.leadership >= 20}
+            disabled={busy || c.books < 1 || !!q.block}
             onClick={() => run({ type: 'leadership' })}
           >
-            提升统率 · 上限 +5
+            尝试提升统率 · 成功后单格 +{q.capacityGain}
           </button>
         </div>
         <div className="panel">
@@ -865,7 +861,7 @@ export function CommanderScreen({ state, run, busy }: ScreenProps) {
           <p className="muted">可用技能点 {c.skillPoints} · 首次通关获得技能点</p>
           <button
             className="secondary full"
-            disabled={busy || !c.skillPoints || c.attackSkill >= 20}
+            disabled={busy || !c.skillPoints}
             onClick={() => run({ type: 'skill' })}
           >
             提升技能 · 攻击 +2%
@@ -921,6 +917,7 @@ export function Quests({ state, run, busy, onClose }: ScreenProps & { onClose: (
   );
 }
 export function WorldScreen({ state, run, busy, toast }: ScreenProps) {
+  const [limitTarget, setLimitTarget] = useState('');
   const [center, setCenter] = useState({ x: 16, y: 16 }),
     [selected, setSelected] = useState<string>('site-0'),
     [coords, setCoords] = useState({ x: 16, y: 16 });
@@ -931,9 +928,8 @@ export function WorldScreen({ state, run, busy, toast }: ScreenProps) {
       x: Math.max(5, Math.min(26, c.x + x)),
       y: Math.max(5, Math.min(26, c.y + y)),
     }));
-  const travel = site
-    ? Math.ceil(Math.hypot(site.x - state.home.x, site.y - state.home.y) * 8) * 1000
-    : 0;
+  const limited = site?.kind === 'mine' && limitTarget === site.id;
+  const plan = site && marchQuote(state, site, usableFormation(state), limited);
   const drawCell = (x: number, y: number) => {
     const t = state.world.find((t) => t.x === x && t.y === y),
       home = x === state.home.x && y === state.home.y,
@@ -1051,7 +1047,7 @@ export function WorldScreen({ state, run, busy, toast }: ScreenProps) {
           </div>
         </div>
         <aside className="panel target-panel">
-          {site ? (
+          {site && plan ? (
             <>
               <span className="eyebrow">
                 目标档案 / X:{site.x} Y:{site.y}
@@ -1066,8 +1062,24 @@ export function WorldScreen({ state, run, busy, toast }: ScreenProps) {
               <h2>
                 {site.name} <small>LV.{site.level}</small>
               </h2>
-              <Stat label="单程行军" value={time(travel)} />
+              <Stat label="单程行军" value={time(plan.outboundMs)} />
               <Stat label="任务类型" value={site.kind === 'mine' ? '占领采集' : '据点掠夺'} />
+              {site.kind === 'mine' && (
+                <>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={limited}
+                      onChange={(e) => setLimitTarget(e.target.checked ? site.id : '')}
+                    />{' '}
+                    按仓容提前返航
+                  </label>
+                  <Stat label="出征运力" value={number(plan.load)} />
+                  <Stat label="预计采集" value={number(plan.amount)} />
+                  <Stat label="预计往返用时" value={time(plan.totalMs)} />
+                  {limited && !plan.amount && <p className="hint">预计攻矿后空载返航。</p>}
+                </>
+              )}
               {intel ? (
                 <>
                   <div className="intel">
@@ -1095,22 +1107,24 @@ export function WorldScreen({ state, run, busy, toast }: ScreenProps) {
               )}
               <button
                 className="secondary full"
-                disabled={busy || state.wallet.crystal < 3}
+                disabled={busy || state.wallet.crystal < scoutCost(site)}
                 onClick={() => run({ type: 'scout', targetId: site.id })}
               >
                 <Radio size={15} />
-                侦察 · 3 水晶
+                侦察 · {scoutCost(site)} 水晶
               </button>
               <button
                 className="primary full"
-                disabled={busy || state.marches.length >= 2}
-                onClick={() =>
-                  run({
+                disabled={busy || state.marches.length >= vipBenefits(state).marches || !plan.load}
+                onClick={async () => {
+                  const sent = await run({
                     type: 'march',
                     targetId: site.id,
                     mission: site.kind === 'mine' ? 'gather' : 'raid',
-                  })
-                }
+                    ...(limited ? { returnAtCapacity: true } : {}),
+                  });
+                  if (sent) setLimitTarget('');
+                }}
               >
                 {site.kind === 'mine' ? '出征采集' : '出征掠夺'}
                 <ArrowRight size={16} />
@@ -1118,8 +1132,10 @@ export function WorldScreen({ state, run, busy, toast }: ScreenProps) {
               <p className="hint">
                 使用已保存编队中的可用兵力。
                 {site.kind === 'mine'
-                  ? '满载或矿点枯竭后自动返航。'
-                  : '只能掠夺超过每项 1000 保护量的物资。'}
+                  ? limited
+                    ? '战后重算采量，其他队伍先入库仍可能溢出。'
+                    : '满载或矿点枯竭后自动返航。'
+                  : '只能掠夺超过保护额度的物资。'}
               </p>
             </>
           ) : (
@@ -1140,7 +1156,7 @@ export function WorldScreen({ state, run, busy, toast }: ScreenProps) {
           <Shield size={15} />
           敌方据点
         </span>
-        <span className="muted">矿点暂不刷新，远征拓展新的补给线。</span>
+        <span className="muted">未被远征队锁定的矿点会逐步恢复储量。</span>
       </div>
     </>
   );

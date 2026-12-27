@@ -1,6 +1,17 @@
 import type { GameState } from './types';
 
 export const BOOK_PRICE = 19;
+// HQ 1–29 keeps the original book. At HQ 120, ten daily supplies fund
+// roughly one 0.1% upgrade on average, without changing any roll or VIP perk.
+export function dailySupply(hq: number) {
+  return {
+    books: 1 + Math.floor(Math.max(0, hq - 20) ** 2 / 100),
+    crystal: 100,
+    gold: 5,
+    prestige: 20,
+    skillPoints: hq > 20 ? 1 : 0,
+  };
+}
 export const LEADERSHIP_BATCHES = [1, 10, 100, 1000] as const;
 // Marginal capacity grows by one vehicle per ten target levels: +5, +6, +7, ...
 export const leadershipGain = (target: number) => 5 + Math.floor((target - 1) / 10);

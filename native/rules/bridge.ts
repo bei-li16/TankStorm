@@ -10,6 +10,7 @@ import {
 import { restPreview, coreBudget, progression } from '../../src/core/planning';
 import {
   enableCommander,
+  dailySupply,
   leadershipQuote,
   prestigeLevel,
   prestigeOverview,
@@ -65,6 +66,7 @@ import {
   buildingDuration,
   researchDuration,
   marchQuote,
+  capacityGatherPlan,
   queueWait,
   effectiveTime,
   unitLoad,
@@ -374,7 +376,7 @@ export class NativeStore {
       this.lastFlush = Date.now();
     }
   }
-  view(prestigePage = 0, channel = false) {
+  view(prestigePage = 0, channel = false, capacityTarget?: string) {
     const s = this.state;
     const ready = usableFormation(s);
     const power = powerOverview(s, ready);
@@ -383,6 +385,11 @@ export class NativeStore {
     const researchWait = queueWait(s, 'research');
     const cleared = new Set(s.cleared);
     const history = (channel ? this.history : new ArchiveProjection()).project(s);
+    // Compute one ceiling for the selected mine, independent of the saved formation.
+    // A draft can only reduce it to the new troop load, even during VIP free time.
+    const mine =
+      capacityTarget && s.world.find((t) => t.id === capacityTarget && t.kind === 'mine');
+    const quote = mine && marchQuote(s, mine, ready);
     // Historical event streams are requested only for replay, avoiding large polling payloads.
     const { receipts, reports, ...state } = s;
     return {
@@ -392,6 +399,20 @@ export class NativeStore {
       },
       info: {
         archive: history.archive,
+        capacityPlan:
+          mine && quote
+            ? {
+                targetId: mine.id,
+                limit: capacityGatherPlan(
+                  s,
+                  mine,
+                  mine.reserve,
+                  quote.returnMs,
+                  quote.gatherRate,
+                  quote.outboundMs,
+                ).amount,
+              }
+            : null,
         commanderStats: commanderStats(s.tech, s.commander),
         dispatch: dispatchOverview(s),
         progression: progression(s),
@@ -590,6 +611,7 @@ export class NativeStore {
         rank: commanderRank(s),
         leadership: leadershipCap(s),
         leadershipQuote: leadershipQuote(s),
+        dailySupply: dailySupply(s.buildings.hq),
         prestigeLevel: prestigeLevel(s),
         prestige: prestigeOverview(s, prestigePage * 10 + 1, 10),
         power,
@@ -722,6 +744,13 @@ export class NativeStore {
           this.tick();
           break;
         case 'command': {
+          if (
+            r.command?.returnAtCapacity !== undefined &&
+            (typeof r.command.returnAtCapacity !== 'boolean' ||
+              r.command.type !== 'march' ||
+              (r.command.returnAtCapacity && r.command.mission !== 'gather'))
+          )
+            throw Error('按仓容提前返航仅适用于采集任务，请核对选项');
           if (r.command?.type === 'vipRecharge') this.requireRoot();
           const before = this.state.reports[0]?.id;
           const beforeState = this.state;
@@ -887,6 +916,7 @@ export class NativeStore {
             ? r.prestigePage
             : 0,
           typeof r.viewToken === 'string',
+          typeof r.capacityTarget === 'string' ? r.capacityTarget : undefined,
         ),
         r.viewToken,
         ['boot', 'load', 'new', 'copy', 'restore', 'import'].includes(r.op),

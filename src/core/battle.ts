@@ -143,7 +143,11 @@ export function simulate(
   commanders?: [CombatStats, CombatStats],
 ): BattleReport {
   if (!Number.isInteger(seed) || seed < 1 || seed > 4294967295) throw Error('无效的战斗种子');
-  const initial = structuredClone([attacker, defender]) as [ArmyStack[], ArmyStack[]];
+  // Cloning both sides together would preserve shared references in mirror matches.
+  const initial: [ArmyStack[], ArmyStack[]] = [
+    structuredClone(attacker),
+    structuredClone(defender),
+  ];
   const teams = structuredClone(initial);
   const stats = structuredClone(commanders ?? initial.map(combatStats)) as [
     CombatStats,

@@ -1,9 +1,10 @@
 import { protectionLedger } from './protection';
 import { validateRestMinutes } from './rest';
 import { trimArchive, REPORT_LIMIT } from './archive';
-import { MAX_LEVEL, MAX_PRODUCTION_BATCH, facilitySpeedBps, economyBonus } from './growth';
+import { MAX_LEVEL, MAX_PRODUCTION_BATCH, facilitySpeedBps } from './growth';
 import {
   enableCommander,
+  dailySupply,
   leadershipQuote,
   BOOK_PRICE,
   prestigeRank,
@@ -15,7 +16,6 @@ import {
   researchTree,
   legacyTech,
   version1Tech,
-  techLevel,
   materialCost,
   researchRequirements,
 } from './research';
@@ -35,6 +35,9 @@ import {
   gatheringRate,
   unitLoad,
   expeditionLoad,
+  capacity,
+  rate,
+  capacityGatherPlan,
 } from './vip';
 import { validateShape } from './validate';
 import {
@@ -84,8 +87,6 @@ import {
   costCurve,
   quests,
   resourceNames,
-  rateCurve,
-  storageCurve,
   researchCost,
   rules,
   stageFormation,
@@ -137,26 +138,9 @@ export function commanderLevel(s: GameState) {
 export function leadershipCap(s: GameState) {
   return leadershipCapacity(s.commander.leadership);
 }
-export function capacity(s: GameState) {
-  return Math.floor(
-    (storageCurve[s.buildings.warehouse] *
-      (100 + vipBenefits(s).storage + economyBonus(techLevel(s, 'storage'), 5))) /
-      100,
-  );
-}
+export { capacity, rate };
 export function protectedAmount(s: GameState) {
   return protectionLedger(0, capacity(s), s.buildings.warehouse).limit;
-}
-export function rate(s: GameState, r: Resource) {
-  return r === 'titanium' && s.buildings.hq < rules.economy.titaniumUnlockHeadquartersLevel
-    ? 0
-    : Math.floor(
-        (((rules.economy.baseRatePerHour[r] * rateCurve[s.buildings[r]]) / 10000) *
-          (100 +
-            economyBonus(techLevel(s, 'resourceOutput'), 5) +
-            economyBonus(techLevel(s, `${r}Output` as Technology), 8))) /
-          100,
-      );
 }
 export function scaleCost(cost: Cost, n: number): Cost {
   return Object.fromEntries(Object.entries(cost).map(([r, v]) => [r, v * n]));
@@ -672,6 +656,14 @@ function resolveArrival(s: GameState, m: March) {
       notice(s, occupied ? '矿点已被己方部队占用，后到部队返航' : '矿点已枯竭，部队返航');
       return;
     }
+    if (m.returnAtCapacity) {
+      m.capacity = capacityGatherPlan(s, site, m.capacity, m.travelMs, m.gatherRate).amount;
+      if (!m.capacity) {
+        sendHome(s, m);
+        notice(s, '预计归队时仓库已满，部队提前返航');
+        return;
+      }
+    }
     m.phase = 'gathering';
     m.startedAt = s.now;
     m.dueAt =
@@ -1095,6 +1087,12 @@ export function execute(
       break;
     }
     case 'march': {
+      if (
+        command.returnAtCapacity !== undefined &&
+        (typeof command.returnAtCapacity !== 'boolean' ||
+          (command.returnAtCapacity && command.mission !== 'gather'))
+      )
+        fail('按仓容返航仅适用于采集任务');
       const site = s.world.find((t) => t.id === command.targetId);
       if (!site) fail('目标不存在');
       if ((site.kind === 'mine') !== (command.mission === 'gather')) fail('任务类型不匹配');
@@ -1107,6 +1105,7 @@ export function execute(
         targetId: site.id,
         phase: 'outbound',
         mission: command.mission,
+        ...(command.returnAtCapacity ? { returnAtCapacity: true } : {}),
         troops: f,
         combatArmy: army(f, s.tech, s.commander.attackSkill, s.commander),
         commanderStats: commanderStats(s.tech, s.commander),
@@ -1208,11 +1207,12 @@ export function execute(
       const day = Math.floor((s.now + 28800000) / 86400000);
       if (day <= s.lastDaily) fail('今日补给已领取');
       s.lastDaily = day;
-      s.commander.prestige += 20;
-      s.commander.books++;
-      credit(s, { crystal: 100, gold: 5 });
-      if (s.buildings.hq > 20) s.commander.skillPoints++;
-      result = s.buildings.hq > 20 ? '已领取每日补给，额外获得 1 技能点' : '已领取每日补给';
+      const supply = dailySupply(s.buildings.hq);
+      s.commander.prestige += supply.prestige;
+      s.commander.books += supply.books;
+      credit(s, { crystal: supply.crystal, gold: supply.gold });
+      s.commander.skillPoints += supply.skillPoints;
+      result = `每日补给 · 统率书 +${supply.books}${supply.skillPoints ? ' · 技能点 +1' : ''}`;
       break;
     }
     case 'claim': {
@@ -1450,6 +1450,7 @@ export function assertState(s: GameState) {
       fail('远征载重快照无效');
     if (
       !s.world.some((t) => t.id === m.targetId) ||
+      (m.returnAtCapacity && m.mission !== 'gather') ||
       !['outbound', 'gathering', 'returning'].includes(m.phase) ||
       !integer(m.dueAt, s.now, 8640000000000000) ||
       !integer(m.travelMs, 1, 1e9) ||

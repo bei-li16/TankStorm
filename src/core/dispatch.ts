@@ -1,6 +1,6 @@
 import { buildingNames, techNames, units } from './content';
 import { facilityBlock, facilityNames, jobFacility, productionFacilities } from './industry';
-import { effectiveTime, queueStatus, queueView, vipBenefits } from './vip';
+import { capacityGatherPlan, effectiveTime, queueStatus, queueView, vipBenefits } from './vip';
 import type { GameState, JobKind, March, ProductionFacility } from './types';
 
 // Read-only projection: deadlines, FIFO and capacity come from the settlement rules.
@@ -9,11 +9,13 @@ export function expeditionStatus(s: GameState, m: March) {
   const site = s.world.find((v) => v.id === m.targetId);
   const phaseMs =
     m.phase === 'gathering' ? effectiveTime(s, m.dueAt - s.now) : Math.max(0, m.dueAt - s.now);
-  // Outbound gathering is only a full-load estimate. Never inspect hidden guards,
+  // Outbound gathering is only an estimate. Never inspect hidden guards,
   // substitute the next army's quote, or assume that the mine remains available.
   const gatherMs =
     m.phase === 'outbound' && m.mission === 'gather'
-      ? effectiveTime(s, Math.ceil((m.capacity * 3600000) / Math.max(1, m.gatherRate)))
+      ? site && m.returnAtCapacity
+        ? capacityGatherPlan(s, site, m.capacity, m.travelMs, m.gatherRate, phaseMs).gatherMs
+        : effectiveTime(s, Math.ceil((m.capacity * 3600000) / Math.max(1, m.gatherRate)))
       : 0;
   return {
     ...m,

@@ -129,6 +129,7 @@ func _smoke_test():
 	if qa_ok: await _ux_expedition(false)
 	if qa_ok: await _ux_expedition(true)
 	if qa_ok and not qa_baseline: await _ux_filters()
+	if qa_ok and not qa_baseline and has_method("_draw_capacity_return"): await _ux_capacity_return()
 	if qa_ok: _ux_benchmark_reports()
 	if qa_ok and qa_matrix: await _ux_sizes()
 	var data = {"pass":qa_ok,"events":qa_log,"filter_ms":qa_filters,"version":ProjectSettings.get_setting("application/config/version")}
@@ -332,7 +333,8 @@ func _ux_expedition(full):
 		var small=call("_gather_estimate",_site(),[{"unitId":"tank_t1","count":1},null,null,null,null,null])
 		if not _ux_check(small.amount==info.unitStats.tank_t1.load and small.duration<estimate.duration,"edited payload"): return
 		var iron=s.wallet.iron
-		s.wallet.iron=info.capacity-floori(info.marchQuotes[_site().id].localRate*estimate.duration/3600000.0)-1000
+		var carry=s.remainders.iron if has_method("_draw_capacity_return") else 0
+		s.wallet.iron=info.capacity-floori((info.marchQuotes[_site().id].localRate*estimate.duration+carry)/3600000.0)-1000
 		var partial=call("_gather_estimate",_site(),draft)
 		s.wallet.iron=iron
 		if not _ux_check(partial.store==1000 and partial.excess==amount-1000,"partial overflow"): return
@@ -342,7 +344,7 @@ func _ux_expedition(full):
 	details_dialog.hide()
 	await _ux_frame()
 	await _ux_click("deploymentConfirm",true)
-	if not _ux_check(s.marches.size()==1 and screen=="world","departure"): return
+	if not _ux_check(s.marches.size()==1 and screen=="world" and not s.marches[0].has("returnAtCapacity"),"departure"): return
 	await _ux_click("nav:base")
 	rest_input.text="48"
 	await _ux_click("restCustom")
@@ -360,6 +362,69 @@ func _ux_expedition(full):
 	if not _ux_check(details_dialog.visible,"receipt details"): return
 	details_dialog.hide()
 	await _ux_frame()
+
+func _ux_capacity_return():
+	qa_route="capacity"
+	await _ux_load("ux41-full")
+	await _ux_click("nav:world")
+	selected_site=s.world.filter(func(t): return t.kind=="npc")[0].id
+	queue_redraw()
+	await _ux_frame()
+	await _ux_click("raid")
+	if not _ux_check(_ux_button("capacityReturn").is_empty(),"raid has no cargo option"): return
+	await _ux_click("deploymentCancel")
+	selected_site="site-0"
+	queue_redraw()
+	await _ux_frame()
+	await _ux_click("gather")
+	var box=_ux_button("capacityReturn").rect
+	for b in buttons:
+		if b.id!="capacityReturn" and not _ux_check(not b.rect.intersects(box),"toggle overlaps "+b.id): return
+	await _ux_click("capacityReturn",true)
+	if not _ux_check(screen=="deployment" and s.marches.is_empty() and not deployment.command.get("returnAtCapacity",false),"double toggle without dispatch"): return
+	await _ux_click("capacityReturn")
+	var empty=call("_gather_estimate",_site(),draft,true)
+	if not _ux_check(empty.ready and empty.amount==0 and empty.gather==0 and empty.saved>0 and s.marches.is_empty(),"empty trip preview"): return
+	var original_size=get_window().size
+	get_window().size=Vector2i(1120,630)
+	ui_scale=1.2
+	await _ux_shot("capacity-empty")
+	await _ux_click("deploymentEnemy")
+	await _ux_shot("capacity-enemy")
+	await _ux_click("deploymentCancel")
+	if not _ux_check(s.marches.is_empty() and screen=="world","cancel capacity deployment"): return
+	# Free some room through an actual production order, then compare both trip plans.
+	command({"type":"produce","unitId":"tank_t7","count":100,"facility":"factory"})
+	await _ux_idle()
+	await _ux_click("gather")
+	if not _ux_check(not deployment.command.get("returnAtCapacity",false),"new deployment must opt in"): return
+	await _ux_shot("capacity-off")
+	await _ux_click("capacityReturn")
+	var plan=call("_gather_estimate",_site(),draft,true)
+	var small=call("_gather_estimate",_site(),[{"unitId":"tank_t1","count":1},null,null,null,null,null],true)
+	if not _ux_check(plan.amount>0 and plan.excess==0 and plan.saved>0 and plan.amount<plan.normalAmount and small.amount==info.unitStats.tank_t1.load,"partial trip / edited draft"): return
+	await _ux_shot("capacity-on")
+	get_window().size=original_size
+	ui_scale=1.0
+	await _ux_shot("capacity-hud")
+	await _ux_click("departurePlan")
+	if not _ux_check(details_dialog.visible and "按仓容" in details_text.text and "不预留仓容" in details_text.text,"capacity details"): return
+	await _ux_shot("capacity-plan")
+	details_dialog.hide()
+	await _ux_frame()
+	await _ux_click("deploymentConfirm",true)
+	if not _ux_check(s.marches.size()==1 and s.marches[0].get("returnAtCapacity",false) and info.dispatch.expeditions.rows[0].returnMs<=plan.duration,"dispatch once / early ETA"): return
+	await _ux_shot("capacity-world")
+	await _ux_click("nav:base")
+	rest_input.text="48"
+	await _ux_click("restCustom")
+	if not _ux_check(rest_summary.visible and s.marches.is_empty() and s.expeditionLog.size()==1,"single capacity receipt"): return
+	var entry=s.expeditionLog[0]
+	if not _ux_check(entry.cargo.iron>0 and entry.cargo.iron<=plan.amount and entry.cargo.iron==entry.stored.iron and entry.discarded.iron==0,"capacity delivery"): return
+	await _ux_at("close",Vector2(1050,760))
+	await _ux_click("nav:world")
+	await _ux_click("expeditionHistory")
+	await _ux_shot("capacity-receipt")
 
 func _ux_world_levels():
 	# Exercise real hot areas and the no-space fallback at minimum window size.

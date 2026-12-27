@@ -261,6 +261,7 @@ const march = obj(
     targetId: str(100),
     phase: one(['outbound', 'gathering', 'returning']),
     mission: one(['gather', 'raid']),
+    returnAtCapacity: bool,
     troops: formation,
     startedAt: time,
     dueAt: time,
@@ -274,7 +275,16 @@ const march = obj(
     loadBps: num(10000, 350000),
     unitLoads: record(num(1, 1e7), 28),
   },
-  ['combatArmy', 'loadBps', 'unitLoads', 'commanderStats', 'battleId', 'battleWon', 'casualties'],
+  [
+    'combatArmy',
+    'loadBps',
+    'unitLoads',
+    'commanderStats',
+    'battleId',
+    'battleWon',
+    'casualties',
+    'returnAtCapacity',
+  ],
 );
 const coordinate = obj({ x: num(0, 31), y: num(0, 31) });
 const schema = obj({

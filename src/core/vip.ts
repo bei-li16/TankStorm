@@ -2,7 +2,8 @@ import { expeditionLoad } from './cargo';
 import { MAX_LEVEL, researchBaseTime, economyBonus, workDuration } from './growth';
 import { worldBaseRate } from './world';
 import type { Building, GameState, Job, JobKind, Technology, WorldSite, Formation } from './types';
-import { durationCurve, rateCurve, units } from './content';
+import { durationCurve, rateCurve, storageCurve, rules, units } from './content';
+import type { Resource } from './types';
 import { techLevel } from './research';
 import { facilityBlock, jobFacility, productionFacilities } from './industry';
 import type { ProductionFacility } from './types';
@@ -178,11 +179,64 @@ export const gatheringRate = (s: GameState, site: WorldSite) =>
           (100 + techLevel(s, 'gather') * 5 + techLevel(s, 'survey') * 5)) /
           100,
       );
-export function marchQuote(s: GameState, site: WorldSite, f: Formation) {
+export function capacity(s: GameState) {
+  return Math.floor(
+    (storageCurve[s.buildings.warehouse] *
+      (100 + vipBenefits(s).storage + economyBonus(techLevel(s, 'storage'), 5))) /
+      100,
+  );
+}
+export function rate(s: GameState, r: Resource) {
+  return r === 'titanium' && s.buildings.hq < rules.economy.titaniumUnlockHeadquartersLevel
+    ? 0
+    : Math.floor(
+        (((rules.economy.baseRatePerHour[r] * rateCurve[s.buildings[r]]) / 10000) *
+          (100 +
+            economyBonus(techLevel(s, 'resourceOutput'), 5) +
+            economyBonus(techLevel(s, `${r}Output` as Technology), 8))) /
+          100,
+      );
+}
+
+// The amount must also limit the load. Shortening time alone would still fill
+// all remaining cargo at the gathering deadline (including free VIP completion).
+export function capacityGatherPlan(
+  s: GameState,
+  site: WorldSite,
+  load: number,
+  travelMs: number,
+  gatherRate: number,
+  outboundMs = 0,
+) {
+  const r = site.resource;
+  const space = Math.max(0, capacity(s) - s.wallet[r]);
+  const perHour = BigInt(rate(s, r)),
+    carry = BigInt(s.remainders[r]);
+  const free = freeTime(s);
+  const duration = (n: number) => Math.ceil((n * 3600000) / gatherRate);
+  let amount = 0,
+    hi = Math.min(load, site.reserve, space);
+  // Integer search retains the same sub-unit carry as grow(), including the return leg.
+  while (amount < hi) {
+    const mid = Math.ceil((amount + hi) / 2);
+    const elapsed = outboundMs + travelMs + Math.max(0, duration(mid) - free);
+    const own = Number((perHour * BigInt(elapsed) + carry) / 3600000n);
+    if (mid + own <= space) amount = mid;
+    else hi = mid - 1;
+  }
+  const rawGatherMs = duration(amount);
+  return { amount, rawGatherMs, gatherMs: Math.max(0, rawGatherMs - free) };
+}
+export function marchQuote(s: GameState, site: WorldSite, f: Formation, returnAtCapacity = false) {
   const travelMs = travelDuration(s, site);
   const load = expeditionLoad(s, f);
   const gatherRate = gatheringRate(s, site);
-  const amount = site.kind === 'mine' ? Math.min(load, site.reserve) : 0;
+  const amount =
+    site.kind !== 'mine'
+      ? 0
+      : returnAtCapacity
+        ? capacityGatherPlan(s, site, load, travelMs, gatherRate, travelMs).amount
+        : Math.min(load, site.reserve);
   const rawGatherMs = Math.ceil((amount * 3600000) / gatherRate);
   const gatherMs = effectiveTime(s, rawGatherMs);
   return {

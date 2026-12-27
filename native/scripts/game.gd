@@ -578,6 +578,8 @@ func request(payload: Dictionary):
 		return
 	waiting = true
 	payload.viewToken = view_token
+	if deployment.get("command",{}).get("mission","") == "gather":
+		payload.capacityTarget = deployment.command.targetId
 	payload.compactEnemies = true
 	http.timeout = 60.0 if payload.op in ["boot","import","load","restore","export"] else 12.0
 	current_request = payload
@@ -1073,6 +1075,13 @@ func _action(id, data = null):
 			else:
 				st.count = mini(_free_for_slot(st.unitId), mini(info.leadership, st.count + 1))
 			dirty = true
+	elif id == "capacityReturn":
+		if screen == "deployment" and deployment.get("command",{}).get("mission","") == "gather":
+			focus_id = id
+			if deployment.command.get("returnAtCapacity",false):
+				deployment.command.erase("returnAtCapacity")
+			else:
+				deployment.command.returnAtCapacity = true
 	elif id == "deploymentConfirm":
 		_confirm_deployment()
 	elif id == "deploymentCancel":
@@ -1360,6 +1369,8 @@ func _begin_deployment(battle_command: Dictionary):
 	screen = "deployment"
 
 func _deployment_problem():
+	if deployment.get("command",{}).get("returnAtCapacity",false) and not _has_capacity_plan(deployment.command.targetId):
+		return "正在核对矿点仓容，请稍候。"
 	var totals = {}
 	var count = 0
 	for st in draft:
@@ -2015,7 +2026,7 @@ func _draw_queues():
 		var rect=Rect2(406,375+i*98,1156,91)
 		if station.id=="expeditions": _draw_dispatch_march(row,rect)
 		else: _draw_dispatch_job(row,rect,queue_page*4+i+1-int(station.active))
-	_fit_text("整批交付进度 · 旧档超额等待单保留，降至3单以下可继续提交" if station.id!="expeditions" else "前往阶段按满载估算；战损、矿量和占用会改变归队时间。",Vector2(427,791),790,16,MUTED)
+	_fit_text("整批交付进度 · 旧档超额等待单保留，降至3单以下可继续提交" if station.id!="expeditions" else "前往阶段按所选采集方案估算，战损、矿量和仓容会改变归队时间。",Vector2(427,791),790,16,MUTED)
 	_button("queuePrev","上一页",Rect2(1243,791,130,35),null,false,queue_page>0)
 	_button("queueNext","%d/%d 下一页"%[queue_page+1,pages],Rect2(1387,791,174,35),null,false,queue_page<pages-1)
 	if station.id=="expeditions": _button("expeditionHistory","归队记录",Rect2(406,797,204,30))
@@ -2121,7 +2132,8 @@ func _draw_dispatch_job(j, rect: Rect2, order):
 func _draw_dispatch_march(m, rect: Rect2):
 	_panel(rect, Color("172322"), LINE)
 	var p = rect.position+Vector2(15, 0)
-	_dispatch_text(m.name + " · " + m.targetName + " [%d,%d] · " % [m.x, m.y] + m.phaseName, p+Vector2(0, 27), 732, 19, TEXT)
+	var mode = " · 按仓容返航" if m.get("returnAtCapacity",false) else ""
+	_dispatch_text(m.name + " · " + m.targetName + " [%d,%d] · " % [m.x, m.y] + m.phaseName + mode, p+Vector2(0, 27), 732, 19, TEXT)
 	_dispatch_text("预计归队 " + _time(m.returnMs), p+Vector2(762, 27), 360, 18, GREEN)
 	_dispatch_text("本段 " + _time(m.phaseMs) + " · %d 辆 · 携带 %s / %s" % [m.count, _amount(m.held), _amount(m.capacity)], p+Vector2(0, 60), 750, 17, GOLD)
 	_bar(Rect2(p.x, p.y+78, 737, 5), m.progress, GREEN)
@@ -2384,11 +2396,15 @@ func _formation_tactics(_formation, player_side):
 
 func _draw_army():
 	var deploying = screen == "deployment" and not deployment.is_empty()
+	var gathering = deploying and deployment.command.get("mission","")=="gather"
+	var estimate = _gather_estimate(_site(), draft, deployment.command.get("returnAtCapacity",false)) if gathering else {}
 	_title("战前编队 · " + deployment.title if deploying else "作战编队", "PRE-BATTLE DEPLOYMENT  /  REVIEW · ADJUST · CONFIRM" if deploying else "BATTLE GROUP  /  SIX POSITION DOCTRINE",true)
 	if deploying and deployment.command.type=="march":
 		var transport_load=0
 		for slot in draft:
 			if slot!=null: transport_load+=slot.count*info.unitStats[slot.unitId].load
+		if gathering:
+			_fit_text("出征 %d 辆 · 空位 %d · 单格上限 %d"%[estimate.vehicles,draft.count(null),info.leadership],Vector2(618,139),449,17,TEXT)
 		_button("departurePlan","本次总运力 %s · 行动计划"%_amount(transport_load),Rect2(1090,112,470,38),null,true)
 	else:
 		_text("单格上限  %d 辆" % int(info.leadership), Vector2(1360, 148), 19, GOLD)
@@ -2438,10 +2454,11 @@ func _draw_army():
 		_button("deploymentCancel", "← 返回世界" if deployment.command.type=="march" else "← 返回战役", Rect2(40, 783, 215, 42))
 		var mission_text="演习 · 无战损" if deployment.command.training else "远征 · 返城后入库" if deployment.command.type=="march" else "正式出战 · 结算战损"
 		var warning=false
-		if deployment.command.get("mission","")=="gather":
-			var capacity_check=_gather_estimate(_site(),draft)
-			warning=capacity_check.excess>0
-			mission_text="预计入库 %s · 溢出 %s"%[_amount(capacity_check.store),_amount(capacity_check.excess)] if warning else "预计入库 "+_amount(capacity_check.store)
+		if gathering:
+			warning=estimate.excess>0 or (estimate.limited and estimate.amount==0)
+			mission_text="预计入库 %s · 溢出 %s"%[_amount(estimate.store),_amount(estimate.excess)] if estimate.excess>0 else "预计入库 "+_amount(estimate.store)
+			if estimate.limited and estimate.amount==0: mission_text="预计空载 · 仍会交战"
+			if estimate.pending: mission_text="正在核对仓容…"
 		_fit_text(mission_text, Vector2(267, 810), 291, 16, RED if warning else GOLD)
 		_button("deploymentConfirm", "正在出战…" if deployment_pending else "确认出征" if deployment.command.type=="march" else "确认演习" if deployment.command.training else "确认出战", Rect2(569, 783, 288, 42), null, true, problem == "" and not deployment_pending and not _command_pending())
 		if problem!="": _text(problem,Vector2(43,777),13,RED)
@@ -2456,7 +2473,8 @@ func _draw_army():
 		_button("slotmax","补齐本格",Rect2(196,787,142,35),null,false,draft[selected_slot]!=null)
 		_button("nav:doctrine","六格攻击图解",Rect2(350,787,209,35),"doctrine")
 		_button("nav:inventory","完整库存口径",Rect2(573,787,245,35),"inventory")
-	_panel(Rect2(906, 199, 654, 596), Color("111b1c"), LINE)
+	_panel(Rect2(906, 199, 654, 631 if gathering else 596), Color("111b1c"), LINE)
+	if gathering: _draw_capacity_return(estimate)
 	_text("敌军部署" if deploying and deployment_enemy else "待命装甲", Vector2(929, 236), 24, TEXT, true)
 	if deploying:
 		_button("deploymentEnemy", "返回待命部队" if deployment_enemy else "查看敌军部署", Rect2(1097, 215, 179, 36), null, deployment_enemy)
@@ -2506,10 +2524,7 @@ func _draw_army():
 	if not deploying or deployment.command.type!="march":
 		_text("已编 %d 辆 · 空缺 %d 格 · 编入不另扣库存"%[total,6-occupied],Vector2(929,818),14,MUTED)
 	if not deploying: _button("nav:presets","预设管理",Rect2(1390,785,154,29),"presets")
-	elif deployment.command.type=="march":
-		var load=0
-		for slot in draft:
-			if slot!=null: load+=slot.count*info.unitStats[slot.unitId].load
+	elif deployment.command.type=="march" and not gathering:
 		_button("departurePlan","出征 %d 辆 · 空位 %d · 单格上限 %d / 行动计划"%[total,6-occupied,info.leadership],Rect2(925,784,618,36))
 
 func _affordable(cost):
@@ -3025,7 +3040,11 @@ func _site():
 			return site
 	return s.world[0]
 
-func _gather_estimate(site, formation=null):
+func _has_capacity_plan(target_id):
+	var plan = info.get("capacityPlan")
+	return plan is Dictionary and plan.targetId == target_id
+
+func _gather_estimate(site, formation=null, limit_to_room=false):
 	var q=info.marchQuotes[site.id]
 	var payload=q.load
 	var vehicles=0
@@ -3041,11 +3060,43 @@ func _gather_estimate(site, formation=null):
 		if site.kind=="mine":
 			amount=mini(payload,site.reserve)
 			gather=_effective_time(ceilf(amount*3600000.0/q.gatherRate))
+	var limited = site.kind=="mine" and limit_to_room
+	var ready = _has_capacity_plan(site.id)
+	var normal_amount = amount
+	var normal_duration = q.outboundMs+q.returnMs+gather
+	var safe_amount = mini(amount,info.capacityPlan.limit) if ready else amount
+	var safe_gather = _effective_time(ceilf(safe_amount*3600000.0/q.gatherRate))
+	if limited and ready:
+		amount = safe_amount
+		gather = safe_gather
 	var duration=q.outboundMs+q.returnMs+gather
 	# Only an estimate. Casualties, other squads, upgrades and new orders may change the ledger.
-	var space=maxi(0,info.capacity-s.wallet[site.resource]-floori(q.localRate*duration/3600000.0))
+	var space=maxi(0,info.capacity-s.wallet[site.resource]-floori((q.localRate*duration+s.remainders[site.resource])/3600000.0))
 	var stored=mini(amount,space)
-	return {"store":stored,"excess":amount-stored,"space":space,"amount":amount,"gather":gather,"duration":duration,"vehicles":vehicles,"load":payload}
+	return {"store":stored,"excess":amount-stored,"space":space,"amount":amount,"gather":gather,"duration":duration,"vehicles":vehicles,"load":payload,
+		"limited":limited,"pending":limited and not ready,"ready":ready,"normalAmount":normal_amount,"normalDuration":normal_duration,
+		"safeAmount":safe_amount,"saved":normal_duration-q.outboundMs-q.returnMs-safe_gather}
+
+func _draw_capacity_return(estimate):
+	var active = estimate.limited
+	var box = Rect2(925,790,207,35)
+	_button("capacityReturn","    按仓容提前返航",box,null,active,not deployment_pending)
+	var mark = box.position + Vector2(17,9)
+	draw_rect(Rect2(mark,Vector2(16,16)),TEXT,false,1.5)
+	if active:
+		draw_polyline(PackedVector2Array([mark+Vector2(3,7),mark+Vector2(7,12),mark+Vector2(14,3)]),TEXT,2.5,true)
+	var summary = "预计归队 " + _time(estimate.duration)
+	if not estimate.ready:
+		summary = "正在核对仓容…"
+	elif estimate.saved>0:
+		summary += (" · 提前 " if active else " · 开启可提前 ") + _time(estimate.saved)
+	else:
+		summary += " · 归队时间不变"
+	var hint = "按仓容估算，战后重算 · 其他队伍归队仍可能溢出" if active else "按运力采集 · 超过仓容的部分将丢弃"
+	if active and estimate.ready and estimate.amount==0:
+		hint = "预计采集 0 · 仍会攻矿，无空仓则直接返航"
+	_fit_text(summary, Vector2(1146,802),400,16,GREEN if active else GOLD)
+	_fit_text(hint, Vector2(1146,823),400,14,MUTED)
 
 func _map_resized():
 	if screen == "world": queue_redraw()
@@ -3233,8 +3284,9 @@ func _draw_world():
 		var target={}
 		for v in s.world:
 			if v.id==m.targetId: target=v
+		if m.get("returnAtCapacity",false): phase += " · 按仓容返航"
 		_fit_text("%s [%d,%d] · %s"%[target.get("name","远征"),target.get("x",0),target.get("y",0),phase],Vector2(1060,y+26),383,17,GOLD)
-		_text("载货 %s/%s · 预计回城 %s" % [_amount(cargo), _amount(m.capacity), _time(home_ms)], Vector2(1060, y + 54), 15, MUTED)
+		_fit_text("载货 %s/%s · 预计回城 %s" % [_amount(cargo), _amount(m.capacity), _time(home_ms)], Vector2(1060, y + 54),383,15,MUTED)
 		_text("本段 "+_time(phase_ms)+" · 采速 %s/时"%_amount(m.gatherRate),Vector2(1060,y+80),15,MUTED)
 		_button("recall:" + m.id, "召回", Rect2(1454, y + 22, 84, 39), m.id, false, m.phase != "returning")
 	_button("marchNext", "远征列表 %d/%d · 下一页" % [march_page + 1, maxi(1, ceili(s.marches.size() / 2.0))], Rect2(1220, 797, 340, 30), null, false, s.marches.size() > 2)
@@ -3249,7 +3301,7 @@ func _draw_commander():
 	_button("nav:prestige","%s · 声望 Lv.%d → 军衔表"%[info.rank,info.prestige.level],Rect2(75,537,389,32),"prestige",true)
 	_button("nav:attributes","战力 %s / 属性一览"%_amount(info.power.ceiling),Rect2(75,574,389,29),"attributes")
 	var daily_ready = int(floor((s.now + 28800000) / 86400000.0)) > s.lastDaily
-	_button("daily", ("每日补给 · 含1技能点" if s.buildings.hq>20 else "领取每日补给") if daily_ready else "今日补给已领取", Rect2(75, 610, 389, 47), null, true, daily_ready and not _command_pending())
+	_button("daily", ("补给 · 统率书 ×%d%s"%[int(info.dailySupply.books)," · 技能点 +1" if info.dailySupply.skillPoints else ""]) if daily_ready else "今日补给已领取", Rect2(75, 610, 389, 47), null, true, daily_ready and not _command_pending())
 	_button("rename", "编辑指挥官名称", Rect2(75, 679, 389, 43))
 	_panel(Rect2(530, 205, 1030, 146), Color("172220"), LINE)
 	_text("统率能力", Vector2(553, 242), 23, TEXT, true)
@@ -5736,7 +5788,7 @@ func _experience_action(id, data):
 		var payment="books" if id=="trainBooks" else "gold"
 		_confirm({"type":"leadership","payment":payment,"attempts":leadership_attempts},"目标统率 Lv.%d；每次成功率 %.2f%%\n最多尝试 %d 次，成功即停，未使用部分不扣费。\n每次消耗 %s；失败不降级、无保底。\n最多花费 %s。"%[info.leadershipQuote.target,info.leadershipQuote.chance/100.0,leadership_attempts,"1 本统率书" if payment=="books" else "19 金币","%d 本书"%leadership_attempts if payment=="books" else "%d 金币"%(leadership_attempts*19)])
 	elif id=="leadRules":
-		_details("统率、声望与独立概率","统率与声望不设玩法等级上限，统率不能超过声望等级。声望等级 = 1 + floor(sqrt(声望 / 40))；旧档保留已有统率所需的最低声望等级，不增加声望点。\n\n升至 2—10 级为 100%；11 级 90%，之后按指数曲线降低，120 级及以后固定为 0.1%。每次独立判定，失败不降级、不累积保底；相同失败次数不会改变下一次概率。\n\n每次尝试一本统率书，或直接 19 金币。最多 1 / 10 / 100 / 1000 次是独立尝试的批次，成功立即停止，不保证成功。1/p 是平均次数，不是保证次数，连续 200 次失败也可能发生。\n\n经典战役仅首通 1 本；核心各章仅首通获得章节数对应的统率书。重复胜利无统率书，声望为首通一半，经验不减。每日补给、既有任务和 19 金币购书仍可使用。战役和核心胜利都获得声望。")
+		_details("统率、声望与独立概率","统率与声望不设玩法等级上限，统率不能超过声望等级。声望等级 = 1 + floor(sqrt(声望 / 40))；旧档保留已有统率所需的最低声望等级，不增加声望点。\n\n升至 2—10 级为 100%；11 级 90%，之后按指数曲线降低，120 级及以后固定为 0.1%。每次独立判定，失败不降级、不累积保底；相同失败次数不会改变下一次概率。\n\n每次尝试一本统率书，或直接 19 金币。最多 1 / 10 / 100 / 1000 次是独立尝试的批次，成功立即停止，不保证成功。1/p 是平均次数，不是保证次数，连续 200 次失败也可能发生。\n\n经典战役仅首通 1 本；核心各章仅首通获得章节数对应的统率书。重复胜利无统率书，声望为首通一半，经验不减。每日补给的统率书跟随指挥中心等级增长，60级17本、100级65本、120级101本。还可通过任务获得，或用19金币购书。战役和核心胜利都获得声望。")
 	elif id == "reportType":
 		var options=["all","stage","dungeon","mine","raid","gather-return","raid-return","world","training"]
 		report_type=options[(options.find(report_type)+1)%options.size()]
@@ -5776,14 +5828,21 @@ func _experience_action(id, data):
 	elif id == "departurePlan":
 		var site=_site()
 		var q=info.marchQuotes[site.id]
-		var estimate=_gather_estimate(site,draft)
+		var estimate=_gather_estimate(site,draft,deployment.command.get("returnAtCapacity",false))
 		var lines=["编队 %d 辆 · 运力 %s"%[estimate.vehicles,_amount(estimate.load)],"去程 %s / 返程 %s"%[_time(q.outboundMs),_time(q.returnMs)]]
 		if site.kind=="mine":
+			lines.append("本队按仓容提前返航" if estimate.limited else "本队按运力采集")
+			if estimate.ready:
+				lines.append("按运力 %s · 归队 %s  /  按仓容 %s · 归队 %s"%[_amount(estimate.normalAmount),_time(estimate.normalDuration),_amount(estimate.safeAmount),_time(estimate.normalDuration-estimate.saved)])
+			elif estimate.limited:
+				_details("本次出征计划","正在核对仓容，请稍后再查看。")
+				return true
 			lines.append("预计采集 %s · 采速 %s / 时"%[_amount(estimate.amount),_amount(q.gatherRate)])
 			lines.append("采集 %s · 预计归队 %s"%[_time(estimate.gather),_time(estimate.duration)])
 			if q.localRate>0: lines.append("相当于同类自产 %.2f 小时（未扣战损）"%(float(estimate.amount)/q.localRate))
 			lines.append("\n预计归队时可用仓容 %s · 入库 %s · 超量丢弃 %s"%[_amount(estimate.space),_amount(estimate.store),_amount(estimate.excess)])
-			lines.append("按当前编队和全程自产估算。战损、矿储变化、其他队伍归队、升级和资源支出都会影响实际入库。")
+			lines.append("开启后计入往返与采集期间的自产，抵达矿点战斗后按剩余运力、矿储与仓容重算。没有空间时仍会攻矿，胜利后空载返航。")
+			lines.append("本次计划不预留仓容。其他队伍归队、升级和资源支出都会影响实际入库，超量仍丢弃。")
 		else:
 			lines.append("突袭无采集等待，预计往返 "+_time(q.outboundMs+q.returnMs))
 			lines.append("突袭收益以交战结果为准，返城后入库。")
@@ -6157,6 +6216,7 @@ func _draw_doctrine():
 	_button("counterDetails","查看完整倍率 / 团队光环",Rect2(40,794,550,32))
 
 func _begin_world_deployment(mission):
+	if not deployment.is_empty() or _command_pending(): return
 	var target=_site()
 	var intel=s.intel.get(target.id)
 	deployment_backup={"draft":draft.duplicate(true),"dirty":dirty}
@@ -6169,6 +6229,8 @@ func _begin_world_deployment(mission):
 	deployment_enemy=false
 	reserve_page=0
 	screen="deployment"
+	focus_id=""
+	if mission=="gather": request({"op":"tick"})
 
 func _map_matches(site):
 	if map_resource=="npc" and site.kind!="npc": return false

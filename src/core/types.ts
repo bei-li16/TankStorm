@@ -169,6 +169,7 @@ export interface March {
   targetId: string;
   phase: 'outbound' | 'gathering' | 'returning';
   mission: 'gather' | 'raid';
+  returnAtCapacity?: boolean;
   troops: Formation;
   combatArmy?: ArmyStack[];
   loadBps?: number;
@@ -309,7 +310,13 @@ export type Command =
   | { type: 'presetDelete'; index: number }
   | { type: 'battle'; stage: number; training?: boolean; formation?: Formation }
   | { type: 'scout'; targetId: string }
-  | { type: 'march'; targetId: string; mission: 'gather' | 'raid'; formation?: Formation }
+  | {
+      type: 'march';
+      targetId: string;
+      mission: 'gather' | 'raid';
+      formation?: Formation;
+      returnAtCapacity?: boolean;
+    }
   | { type: 'recall'; marchId: string }
   | { type: 'leadership'; payment?: 'books' | 'gold'; attempts?: 1 | 10 | 100 | 1000 }
   | { type: 'buyBooks'; count: number }
