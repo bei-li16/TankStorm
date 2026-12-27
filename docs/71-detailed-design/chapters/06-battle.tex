@@ -1,6 +1,6 @@
 \chapter{战斗计算与战力解释}
 \section{单位快照与指挥官属性}
-v0.41.0生成的新战报沿用\code{classic-combat-v0.39}。从28个车型构造\code{ArmyStack}，保留单车基础攻击\(A\)，攻击倍率另按基点存储。\(T\)表示科技等级，\(S\)表示技能等级，\(T_{armor}\)指反应装甲。生命和防御逐车取整。
+v\TSVersion{}生成的新战报沿用\code{classic-combat-v0.39}。从28个车型构造\code{ArmyStack}，保留单车基础攻击\(A\)，攻击倍率另按基点存储。\(T\)表示科技等级，\(S\)表示技能等级，\(T_{armor}\)指反应装甲。生命和防御逐车取整。
 \begin{align}
 B_A&=10000+500T_{attack}+200T_{ballistics}+200S_{attack}+B_{prestige},\\
 HP&=\left\lfloor HP_0(10000+500T_{hp}+300T_{armor}+B_{prestige})/10000\right\rfloor,\\

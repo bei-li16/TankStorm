@@ -1,58 +1,60 @@
-坦克风云 v0.41.0 工程设计文档验收记录
-2026-12-26  ·  Windows x64  ·  Asia/Singapore
+坦克风云 v0.41.1 工程设计文档验收记录
+2026-12-27  ·  Windows x64  ·  Asia/Singapore
 
 一、实现基线
 
-发布标签 v0.41.0
-应用提交 f1a52a2db3d6cec7ff56ac9dda62d951062458a0
-源码日期 2026-12-26
-两册沿用原 LaTeX 工程，增补已并入正文。docs/73-optimization/architecture.md 保留主题索引。
-性能比较沿用发布时的测量数据和 f7e22ed 对照版本，详见 docs/73-optimization/performance.md。
-本次重新核对源码、执行 Vitest 与检查文档，未重跑原生性能基准或修改游戏、存档和发布包。
+应用版本 v0.41.1
+应用提交 92d41d3d1aa3c326eed96996a5ab63e4f8c0a212
+源码日期 2026-12-27
+两册沿用原 LaTeX 工程。架构第 2、6、8 章说明退出、地图和交付路径。
+详细设计第 8 章补充等级牌与混音器释放，第 10 章列明素材恢复步骤和拒绝条件。
+性能比较沿用 v0.41.0 与 v0.40.0 的测量数据，详见 docs/73-optimization/performance.md。
 
 二、最终文件
 
-docs/70-architecture-design/TankStorm-Architecture-v0.41.0.pdf
+docs/70-architecture-design/TankStorm-Architecture-v0.41.1.pdf
 物理页数 20，正文及附录页码 1 至 18，PDF 书签 55 个，目录链接 10 个。
-文件大小 480427 字节
-SHA-256 3eba1c0654c048fa888a506ebcd09ba0a1e8959ef15dd5ed2dfe419b873f39a1
+文件大小 481740 字节
+SHA-256 8c836cc6705b344e3654baba26fadf757afbe274b3eccaf1b94d67c313bf69a7
 
-docs/71-detailed-design/TankStorm-Detailed-Design-v0.41.0.pdf
-物理页数 42，正文及附录页码 1 至 39，PDF 书签 80 个，目录链接 80 个。
-文件大小 618500 字节
-SHA-256 eb19ffa5dc3d1c8da37878accc7e83949ff711b16c88f736e31dcc10a0644dd6
+docs/71-detailed-design/TankStorm-Detailed-Design-v0.41.1.pdf
+物理页数 44，正文及附录页码 1 至 41，PDF 书签 83 个，目录链接 83 个。
+文件大小 636009 字节
+SHA-256 5624f7c2b1d1dad42596a347f9371b6bc8846f621190d7ca55d6eb00fd37059e
 
 三、源码与测试
 
-采集脚本将 214 个文件的 UTF-8 文本统一为 LF 后核对发布提交的 Git 对象。
+采集脚本将 217 个文件的 UTF-8 文本统一为 LF 后核对应用提交的 Git 对象。
+本次加入素材清单、恢复脚本和专项测试。图像与音频的摘要见 native/source-assets.json。
 构建脚本另核对清单中的 SHA-256 与版本宏。文件清单、符号定位和测试计数见
 docs/70-architecture-design/generated/baseline.json。
 从规则模块核对 28 款车型、27 项科技、主线 36 章 576 关、核心 20 章 320 关、
 11 档 VIP 和 40 篇图书馆条目。详细设计附录列出车型参数、制造与维修配方和工时、
 科研前置、章节门槛与守军曲线、经济采样、升级工时及 VIP 权益。
 本次运行使用 Node.js 24.14.1。
-npm test -- --maxWorkers=1 --reporter=json --outputFile=tmp/design-docs/tests.json
+npm test -- --maxWorkers=1 --reporter=json --reporter=default --outputFile.json=tmp/design-docs/tests.json
 44 个测试文件，916 项通过，0 项失败，未跳过测试。
+另用 python -B -m unittest native.tests.test_source_assets 验证源码素材恢复。
+8 项专项测试全部通过，覆盖双进程同时恢复、并发保留本地修改和写入异常后的清理。
 
 四、编译与自动检查
 
 MiKTeX XeLaTeX 最终每册各编译 3 遍。目录、页码和交叉引用稳定。
 最终日志无 Overfull、Underfull、Missing character、undefined 或 LaTeX 警告。
-使用 pypdf、pdfplumber、pypdfium2 与 Pillow 检查全部 62 页。
+使用 pypdf、pdfplumber、pypdfium2 与 Pillow 检查全部 64 页。
 两册封面版本、提交、日期与基线相符。中文可提取，指定关键字均可检索。
-135 个书签、90 个目录链接均有有效目标，目录覆盖各章。
+138 个书签、93 个目录链接均有有效目标，目录覆盖各章。
 未检出空白页、字符越界、替换字符或未解析引用。入口与索引中的相对链接均可解析。
 
 五、视觉检查
 
-以 1.7 倍栅格化逐页生成 PNG，逐页检查缩略图，放大复核封面、目录、运行架构、
-订单与行军流程、伤害取整示例及长表。检查标题层级、字体、图形连线、公式上下标、
-字段换行、跨页表头、页码和附录末行。调整长字段的断行，在附录 A.5 加入核心厂级。
-最终复编后逐页比较渲染结果，复核发生变化的架构第 6、8、9 页和详细设计第 4、5、
-6、10、11、26、32、40 页（均为物理页）。未发现文字遮挡、缺字或表格溢出。
+以 1.7 倍栅格化逐页生成 PNG，查看全部 64 页缩略图。复核封面、目录、流程图、
+公式、表头、换页与页脚，放大检查架构第 11、15、20 页和详细设计第 29、36 页。
+修正架构设计中 npm 命令空格，拆分详细设计中过长的离线素材恢复命令。
+逐页比较最终稿和前一稿，复核两册封面、源码提交号、脚本行号与并发恢复流程。
 
 六、交付与清理
 
 保留正式 PDF、LaTeX 源文件、生成附表及基线、索引、复编和检查工具。
-清理本次编译目录、辅助文件、日志、试排文件、测试 JSON、临时规则包、逐页图片、
-缩略图和本次安装的临时依赖。旧版 PDF 可通过历史提交 f7e22ed 查阅。
+编译脚本自动清理本次辅助文件与日志。试排、测试 JSON、临时规则包和复核图片仅用于验收。
+旧版 PDF 可从 v0.41.0 Release 或历史提交 a7af9b6 查阅。

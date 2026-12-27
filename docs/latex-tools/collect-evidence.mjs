@@ -8,8 +8,8 @@ import { execFileSync } from 'node:child_process';
 const root = resolve(import.meta.dirname, '../..');
 const temp = join(root, 'tmp/design-docs');
 // A documentation-only commit must not move the application baseline.
-const commit = 'f1a52a2db3d6cec7ff56ac9dda62d951062458a0';
-const documentDate = '2026-12-26';
+const commit = '92d41d3d1aa3c326eed96996a5ab63e4f8c0a212';
+const documentDate = '2026-12-27';
 const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' });
 const commitDate = git('show', '-s', '--format=%cs', commit).trim();
 const groups = [
@@ -18,7 +18,7 @@ const groups = [
   ['Vitest 测试', /^tests\/.*\.test\.ts$/],
   ['原生测试、工具与固定用例', /^native\/tests\/.*\.(ts|mjs|py|gd|inc|tscn|json)$/],
   ['网页原型与资源目录', /^(src\/|public\/art\/manifest\.json$|index\.html$)/],
-  ['媒体清单、图集与导入参数', /^native\/assets\/.*\.(json|import)$/],
+  ['媒体清单、图集与导入参数', /^native\/(source-assets\.json|assets\/.*\.(json|import))$/],
   ['构建、配置、规则数据与说明', /^(native\/[^/]+\.(py|mjs|tscn|cfg|godot|txt)|design\/classic-prototype-rules\.json|package(-lock)?\.json|tsconfig\.json|vite\.config\.ts)$/],
 ];
 
@@ -114,6 +114,7 @@ const totals = groups.map(([group]) => ({
 const edition = {
   TSVersion: application, TSCommit: commit, TSShort: commit.slice(0, 7),
   TSCommitDate: commitDate, TSDocDate: documentDate,
+  TSTestFiles: counts.testFiles, TSTests: counts.tests,
 };
 write('70-architecture-design', 'edition.tex', Object.entries(edition)
   .map(([key, value]) => '\\newcommand{\\' + key + '}{' + value + '}\n').join(''));
@@ -204,8 +205,10 @@ const wanted = {
     ['拉起规则进程', '_start_runtime'], ['资源预热', '_warm_assets'], ['逐帧处理', '_process'],
     ['请求与命令', 'request', 'command'], ['接收回复', '_response'], ['页面切换', '_navigate'],
     ['采集预估', '_gather_estimate'], ['战斗播放', '_battle_step'],
+    ['地图等级牌', '_map_level_size', '_map_badge'], ['退出与音频', '_request_quit', '_release_audio'],
     ['开火间隔', '_next_fire_interval'], ['科研测试定位', '_research36_seek'],
   ],
+  'native/source_assets.py': [['恢复与校验', 'restore', 'install_missing'], ['打包素材', 'pack']],
 };
 source += table('P{36mm}P{48mm}P{71mm}', ['问题','文件','符号与起始行'], Object.entries(wanted).flatMap(([path, topics]) => {
   const file = inventory.find((f) => f.path === path);

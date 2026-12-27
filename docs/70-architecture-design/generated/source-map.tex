@@ -1,6 +1,6 @@
 \chapter{源码定位与核对基线}
 \section{核对规模}
-版本 0.41.0 对应提交 \code{f1a52a2}。共28款车、27项科技、36章576关主线、20章320关核心和40篇手册。Vitest 实测44个文件、916项测试，通过916项，失败0项。独立原生探针、性能复测与手工检查另计。
+版本 0.41.1 对应提交 \code{92d41d3}。共28款车、27项科技、36章576关主线、20章320关核心和40篇手册。Vitest 实测44个文件、916项测试，通过916项，失败0项。独立原生探针、性能复测与手工检查另计。
 \begin{small}
 \begin{longtable}{@{}P{92mm}r@{}}
 \toprule 核对类别 & 文件数 \\
@@ -14,11 +14,11 @@
 规则与客户接口 & 29 \\
 原生宿主与画面脚本 & 9 \\
 Vitest 测试 & 44 \\
-原生测试、工具与固定用例 & 52 \\
+原生测试、工具与固定用例 & 53 \\
 网页原型与资源目录 & 10 \\
-媒体清单、图集与导入参数 & 55 \\
-构建、配置、规则数据与说明 & 15 \\
-合计 & 214 \\
+媒体清单、图集与导入参数 & 56 \\
+构建、配置、规则数据与说明 & 16 \\
+合计 & 217 \\
 \end{longtable}
 \end{small}
 清单按提交中的相对路径核对，统一换行为 LF 后计算 SHA-256。\code{generated/baseline.json} 保存逐文件摘要、符号定位和各测试文件的实测项数。未纳入 Git 的原始贴图、音频和发布包需要独立验收。
@@ -38,7 +38,7 @@ Vitest 测试 & 44 \\
 \code{native/rules/projection.ts} & 128 & \code{ViewChannel}~27、\code{ArchiveProjection}~78 \\
 \code{native/scripts/ambient.gd} & 20 & \code{_process}~8、\code{_draw}~12 \\
 \code{native/scripts/construction_list.gd} & 162 & \code{_add_row}~64、\code{sync}~125 \\
-\code{native/scripts/game.gd} & 9,982 & \code{_ready}~203、\code{_warm_assets}~268 \\
+\code{native/scripts/game.gd} & 10,041 & \code{_ready}~204、\code{_warm_assets}~272 \\
 \code{native/scripts/quantity_format.gd} & 24 & \code{compact}~3、\code{exact}~17 \\
 \code{native/scripts/research_list.gd} & 55 & \code{_add_row}~4、\code{sync}~11 \\
 \code{native/scripts/rest_summary.gd} & 140 & \code{show_summary}~66、\code{_fit_panel}~128 \\
@@ -117,15 +117,19 @@ Vitest 测试 & 44 \\
 视图差量 & \code{native/rules/projection.ts} & \code{ViewChannel.encode}~36 \\
 战报投影 & \code{native/rules/projection.ts} & \code{ArchiveProjection.project}~84 \\
 敌军属性去重 & \code{native/rules/projection.ts} & \code{EnemyProfiles.encode}~116 \\
-拉起规则进程 & \code{native/scripts/game.gd} & \code{_start_runtime}~313 \\
-资源预热 & \code{native/scripts/game.gd} & \code{_warm_assets}~268 \\
-逐帧处理 & \code{native/scripts/game.gd} & \code{_process}~481 \\
-请求与命令 & \code{native/scripts/game.gd} & \code{request}~533、\code{command}~566 \\
-接收回复 & \code{native/scripts/game.gd} & \code{_response}~569 \\
-页面切换 & \code{native/scripts/game.gd} & \code{_navigate}~815 \\
-采集预估 & \code{native/scripts/game.gd} & \code{_gather_estimate}~2995 \\
-战斗播放 & \code{native/scripts/game.gd} & \code{_battle_step}~3364 \\
-开火间隔 & \code{native/scripts/game.gd} & \code{_next_fire_interval}~3423 \\
-科研测试定位 & \code{native/scripts/game.gd} & \code{_research36_seek}~9664 \\
+拉起规则进程 & \code{native/scripts/game.gd} & \code{_start_runtime}~344 \\
+资源预热 & \code{native/scripts/game.gd} & \code{_warm_assets}~272 \\
+逐帧处理 & \code{native/scripts/game.gd} & \code{_process}~512 \\
+请求与命令 & \code{native/scripts/game.gd} & \code{request}~564、\code{command}~598 \\
+接收回复 & \code{native/scripts/game.gd} & \code{_response}~601 \\
+页面切换 & \code{native/scripts/game.gd} & \code{_navigate}~847 \\
+采集预估 & \code{native/scripts/game.gd} & \code{_gather_estimate}~3028 \\
+战斗播放 & \code{native/scripts/game.gd} & \code{_battle_step}~3423 \\
+地图等级牌 & \code{native/scripts/game.gd} & \code{_map_level_size}~3053、\code{_map_badge}~3064 \\
+退出与音频 & \code{native/scripts/game.gd} & \code{_request_quit}~290、\code{_release_audio}~305 \\
+开火间隔 & \code{native/scripts/game.gd} & \code{_next_fire_interval}~3482 \\
+科研测试定位 & \code{native/scripts/game.gd} & \code{_research36_seek}~9723 \\
+恢复与校验 & \code{native/source_assets.py} & \code{restore}~80、\code{install_missing}~58 \\
+打包素材 & \code{native/source_assets.py} & \code{pack}~35 \\
 \end{longtable}
 \end{small}

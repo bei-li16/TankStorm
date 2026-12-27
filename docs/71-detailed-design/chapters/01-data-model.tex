@@ -5,7 +5,7 @@
 时间以毫秒计，产量按每小时表示，概率和部分倍率按基点表示，10000基点对应100\%。\code{economyBonus}返回百分数，参与基点运算前需换算。余额、单价、车数等使用安全整数。资源累计与伤害乘除中的关键中间量采用\code{BigInt}，存档仍存普通JSON数值。
 
 \section{GameState 字段字典}
-原生规则进程持有完整状态。应用版本为0.41.0，存档结构版本为1，总规则标识为\code{classic-prototype-v0.1}，新战报使用\code{classic-combat-v0.39}。四个标识分别用于发布、读档、规则兼容和历史回放。
+原生规则进程持有完整状态。应用版本为\TSVersion，存档结构版本为1，总规则标识为\code{classic-prototype-v0.1}，新战报使用\code{classic-combat-v0.39}。四个标识分别用于发布、读档、规则兼容和历史回放。
 \begin{small}\begin{longtable}{@{}P{43mm}P{44mm}P{57mm}@{}}
 \toprule 字段组 & 数据与所有权 & 约束/用途\\\midrule\endhead
 \midrule\multicolumn{3}{r}{\footnotesize 字段表续下页}\\\endfoot

@@ -47,3 +47,30 @@
 资源按十进制K/M/G/T逐千换档，截断至最多两位小数。材料不足标红，奖励独立着色。命中反馈先区分空地、闪避和未破防，正伤害用26号浅白普通数字或32号橙色暴击数字，击毁提示优先于克制。
 \src{src/core/library.ts}{fieldLibrary；searchLibrary}
 \src{src/core/format.ts}{compactAmount}
+
+\clearpage
+\section{地图等级牌与点选区域}
+世界页的地图矩形左上角为\((65,250)\)，宽896、高500，单位为设计画布像素。视口尺寸变化时触发重绘。设窗口最终变换的横向缩放率为\(s\)，偏好字号倍率为\(u\)，则等级牌使用的整数字号为
+\[
+  c=\min(1,\max(0.7,s)),\qquad
+  p=\left\lceil \max(16,14/c)\,u-0.0001\right\rceil .
+\]
+微小修正避免浮点误差多进一档。\(1120\times630\)窗口下\(s=0.7\)，默认字号与120\%字号分别取20和24，映射到屏幕为14和16.8像素。地图自身缩放改变点距，字号独立计算。
+
+\begin{small}\noindent\begin{tabularx}{\linewidth}{@{}P{27mm}Y@{}}
+\toprule 阶段 & 几何条件与操作\\\midrule
+一、预留空间 & 可见基地占 \(48\times54\)，各可见地点中心预留 \(22\times22\)。筛选外的当前目标仍可显示。图标点击区半宽11，半高为 \(\min(11,500z/64)\)，\(z\) 为地图缩放倍率，点击区裁至图内。\\
+二、放置数字 & 用实际字体测宽，向上取整加6，高为\(p+1\)。先试中心右侧11像素，再试左侧。纵向限制在图内，横向越界或与已占区域相交则放弃该候选。放置成功后向外预留2像素。\\
+三、选择地点 & \code{site:} 与 \code{siteLevel:} 分别登记图标与等级牌的点击区，都指向同一地点。选中或悬停时等级牌变为金底。两侧都放不下时仍可点击图标，悬停后在上方读取名称、等级与坐标。\\
+\bottomrule\end{tabularx}\par\end{small}
+\src{native/scripts/game.gd}{_map_level_size, _map_badge, _map_hover_site, _draw_world}
+
+\section{关闭窗口时的音频释放}
+主线程停止播放器后，混音器可能仍在使用上一帧的WAV。客户端关闭场景树的自动退出，窗口关闭和回合测试共用退出处理程序。首次进入时置\code{shutting_down}并停用主控。再次请求关闭直接返回，避免重复清理或覆盖原退出码。
+
+\begin{enumerate}
+\item 保存战斗音频流的弱引用，停止16路播放，将声道的\code{stream}置空，清除音频字典。若界面播放器持有点击声，也要记下弱引用、停止并解绑。
+\item 检查弱引用。若已全部释放，当前帧即退出。否则等待场景树的下一帧再次检查，期间禁止新发声。等待达到1秒时记录音频驱动名和超时警告，仍按原返回码结束。
+\item 验收时分别使用WASAPI和Dummy驱动，检查空闲、全部声道工作、暂停、静音停止及延时停止。除检查退出码和弱引用外，还要检查进程结束后的资源告警。
+\end{enumerate}
+\src{native/scripts/game.gd}{_request_quit, _release_audio, _exit_tree}

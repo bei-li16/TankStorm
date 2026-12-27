@@ -15,6 +15,7 @@ $edition = Get-Content -LiteralPath $editionPath -Encoding utf8
 $fields = @{
     TSVersion = $version; TSCommit = $baseline.commit; TSShort = $baseline.commit.Substring(0, 7)
     TSCommitDate = $baseline.commitDate; TSDocDate = $baseline.documentDate
+    TSTestFiles = $baseline.testFiles; TSTests = $baseline.tests
 }
 foreach ($field in $fields.Keys) {
     $expected = '\newcommand{\' + $field + '}{' + $fields[$field] + '}'

@@ -63,8 +63,37 @@
 \src{native/tests/portable41.py}{package, check, restart_game}
 
 \clearpage
+\section{从空白检出恢复源码素材}
+应用 v\TSVersion{} 复用 v0.41.0 的源码素材包。Git 跟踪 \code{native/source-assets.json}，其中 \code{tag} 和 \code{archive} 固定 Release 附件，\code{bytes} 和 \code{sha256} 固定整包，\code{files} 按工程相对路径记录每个成员的 SHA-256。此次包含原生42张PNG、9段WAV与网页原型的1张基地背景，整包113\,106\,033字节。
+
+\subsection{恢复算法与拒绝条件}
+\begin{small}\noindent\begin{tabularx}{\linewidth}{@{}P{26mm}YY@{}}
+\toprule 阶段 & 正常路径 & 失败或分支处理\\\midrule
+确认路径 & 从原生贴图和音频的 \code{.import} 文件还原文件名，加上 \code{public/art/base.png}，与清单比对。 & 路径集合不一致或目标路径被重定向时中止。仅按清单选取文件。\\
+盘点已有文件 & 对已有文件计算摘要，分出缺失项和本地修改项。没有缺失即跳过下载。 & 默认保留本地修改并警告。\code{--check} 只读检查，缺失或修改均返回非零状态。\\
+取得压缩包 & 指定 \code{--archive} 时读取本地包，否则从 GitHub 下载至临时目录。 & 下载超过预期大小立即终止。无论来源，长度和整包 SHA-256 都必须一致。\\
+验证成员 & 排序后逐项比较 ZIP 成员名和清单，逐个核对待恢复文件的 SHA-256。 & 多余、重复或缺失成员及摘要不符都会在写入前终止，已有文件不受影响。\\
+补齐缺失项 & 在目标目录写入临时文件，关闭后用 Windows 的 \code{os.rename} 或其他系统的 \code{os.link} 发布。 & 若目标已由另一进程创建，则核对路径与摘要。相同即复用，否则报错并保留现场。清理本次临时文件。\\
+\bottomrule\end{tabularx}\par\end{small}
+
+恢复按文件提交。两个进程同时补同一份素材时，目标路径只指向完整文件。若复制中断，已完成的文件保留，重试仅补缺项。8项专项测试包含并发恢复、保护同时写入的本地修改以及复制异常后的清理。
+
+\subsection{重新构建与维护}
+首次联网准备后，离线构建可复用本地素材。若仅预存素材包，在工程根目录用下列 PowerShell 命令恢复和核对。安装 npm 依赖、Godot 编辑器和模板仍须单独完成。
+\begin{lstlisting}
+$zip = 'D:\Downloads\TankStorm-v0.41.0-source-assets.zip'
+python -B native/source_assets.py --archive $zip
+npm run assets:check
+python -B -m unittest native.tests.test_source_assets
+npm run build:native
+\end{lstlisting}
+
+源素材变更时，用 \code{--pack} 按应用版本在 \code{tmp/} 新建 ZIP，固定成员顺序与元数据，检查图片或音频文件头，再更新清单。将 ZIP 作为相应版本的附件发布。只升级代码时保留现有清单即可。检查导出包时，确认两套精灵图集元数据均在，制作清单和本机路径均未进入游戏。
+\src{native/source_assets.py}{sources, digest, restore, install_missing, pack}
+
+\clearpage
 \section{验证与源码矩阵}
-0.41.0的Vitest回归清单包含44个测试文件、916项测试。下表的规则用例位于\code{tests}目录，省略\code{.test.ts}后缀。原生脚本位于\code{native/tests}，独立执行，未计入上述数量。
+v\TSVersion{} 的Vitest回归清单包含\TSTestFiles{}个测试文件、\TSTests{}项测试。下表的规则用例位于\code{tests}目录，省略\code{.test.ts}后缀。原生脚本位于\code{native/tests}，独立执行，未计入上述数量。
 \begin{small}\begin{longtable}{@{}P{31mm}P{50mm}P{63mm}@{}}
 \toprule 关注点 & 主要实现 & 对应用例或脚本\\\midrule\endhead
 \midrule\multicolumn{3}{r}{\footnotesize 验证矩阵续下页}\\\endfoot
@@ -79,6 +108,9 @@
 采集与归队 & \code{world}、\code{cargo}、\code{archive} & \code{expeditions-v31}、\code{logistics-v15}、\code{expeditions31.mjs}\\
 属性与战力 & \code{attributes}、\code{power} & \code{balance-v41}、\code{balance.mjs}\\
 原地清单与返回 & \code{game.gd}、两套清单控件 & \code{research36.mjs}、\code{ux41.gd}\\
+地图字号及点选 & \code{game.gd} & \code{ux41.gd}，四档地图缩放\\
+混音器释放 & \code{game.gd} & \code{audio_exit41.gd}，两种音频驱动\\
+素材校验与导出 & \code{source_assets.py}、导出预设 & \code{test_source_assets.py}、\code{render41.gd}\\
 视图、切档和备份 & \code{projection}、\code{bridge}、\code{game.gd} & \code{rpc-optimization}、\code{ux41.gd}的\code{--recovery}场景\\
 旧档与发布包 & \code{validate}、\code{storage}、\code{bridge} & \code{defense39.mjs}、\code{portable41.py}\\
 \end{longtable}\end{small}

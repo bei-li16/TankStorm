@@ -23,6 +23,7 @@ edition = (GENERATED / "edition.tex").read_text(encoding="utf-8-sig").splitlines
 for field, value in {
     "TSVersion": version, "TSCommit": commit, "TSShort": commit[:7],
     "TSCommitDate": baseline["commitDate"], "TSDocDate": baseline["documentDate"],
+    "TSTestFiles": baseline["testFiles"], "TSTests": baseline["tests"],
 }.items():
     if rf"\newcommand{{\{field}}}{{{value}}}" not in edition:
         raise SystemExit(f"edition.tex differs from baseline.json ({field})")
@@ -132,7 +133,8 @@ for name, path in targets:
             issues.append({"kind": "cover_mismatch", "field": field, "expected": value})
     if "坦克风云" not in whole:
         issues.append({"kind": "missing_chinese_text"})
-    terms = ["viewToken", "存档", "回放", "备份", "增量"]
+    terms = ["viewToken", "存档", "回放", "备份", "增量", "混音器", "等级牌", "源码素材包",
+             "assets:check", str(baseline["tests"]) + "项测试"]
     terms += (["未破防", "单次制造", "Attack", "归队", "expectedSaveId", "战力", "科研"]
               if name == "detailed" else ["Godot", "NativeStore", "缓存", "迁移"])
     for term in terms:

@@ -62,7 +62,7 @@ A=\min(L,M),\qquad D=2t+\max(0,\lceil3{,}600{,}000A/G\rceil-F).
 \section{世界刷新与情报}
 各地点从\code{lastGrowth}起每小时更新一次。有相关行军时矿点跳过当次补给，否则补最大矿储的四分之一。非安全矿从未满变为满储且无守军时重建守军并清除旧情报。据点先补资源，再支出资源重建守军，受保护库存可正常支出。
 
-6级及以下侦察消耗3水晶，更高为\(\lceil W_{crystal}/120\rceil\)。情报保存当时守军、余额和储量，满1小时标过期。未侦察显示未知。地图按资源、等级与情报筛选，选中项可单独保留。等级牌优先占用空侧，空间不足时可悬停查看。点击区按行距裁切，降低相邻点误选率。
+6级及以下侦察消耗3水晶，更高为\(\lceil W_{crystal}/120\rceil\)。情报保存当时守军、余额和储量，满1小时标过期。未侦察显示未知。地图按资源、等级与情报筛选，选中项可单独保留。悬停可查看名称、等级和坐标，守军情报仍需侦察。等级牌排布及点击判定见第8章。
 \src{src/core/world.ts}{configureSite；mineCapacity；settleWorld；guardArmy}
 \src{src/core/engine.ts}{march；recall；resolveArrival；recordExpedition}
 
