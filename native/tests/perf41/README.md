@@ -8,7 +8,7 @@
 
 每版需要两份匹配的只读输入。
 
-- 完整的 `native/` 源码目录，包含原始 PNG、WAV、导入配置、脚本和导出预设。单独检出 Git 提交可能缺少忽略的媒体文件，需要对应版本的源素材。
+- 完整的 `native/` 源码目录，包含原始 PNG、WAV、导入配置、脚本和导出预设。当前开发分支在工程根目录执行 `npm run assets:restore` 和 `npm run assets:check`。对旧版本请准备对应版本的素材。v0.41.0 原标签可将[源码素材 ZIP](https://github.com/bei-li16/TankStorm/releases/download/v0.41.0/TankStorm-v0.41.0-source-assets.zip)直接解压到干净检出的根目录。
 - 对应版本解压后的目录，包含 `README.txt`、`rules/bridge.cjs` 和 `runtime/node.exe`。脚本核对说明首行与 `project.godot` 的版本。不要拿候选规则替代基线规则。
 
 在当前工程根目录使用 PowerShell、Node.js 24、Python 3.11 或更高版本。以下命令只需在依赖缺失时执行。下载器使用工程锁定的 Godot 4.6.2。

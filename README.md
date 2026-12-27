@@ -1,12 +1,14 @@
 # TankStorm · 坦克风云经典归来
 
-一个面向 **Windows x64** 的原生单机策略游戏项目，重现早期基地建设、四兵种生产和六格编队的游玩体验。当前源码版本为 **0.41.0**，使用 Godot 4.6.2 绘制界面与战斗，通过本地 TypeScript 规则进程完成确定性结算和存档。
+一个面向 **Windows x64** 的原生单机策略游戏项目，重现早期基地建设、四兵种生产和六格编队的游玩体验。当前源码版本为 **0.41.1**，使用 Godot 4.6.2 绘制界面与战斗，通过本地 TypeScript 规则进程完成确定性结算和存档。
 
 本项目是个人怀旧重制，非官方客户端。图片、图标和音效使用项目自制素材；部分经典玩法参考公开资料，未核实的原版数值和细节明确标记为单机适配。
 
-**Windows x64 免安装版**　[下载 v0.41.0 便携 ZIP](https://github.com/bei-li16/TankStorm/releases/download/v0.41.0/TankStorm-v0.41.0-portable.zip) · [发布说明与校验文件](https://github.com/bei-li16/TankStorm/releases/tag/v0.41.0)。完整解压后双击 `TankStorm.exe`，保留包内所有文件。无需另装 Godot 或 Node.js。GitHub 的 Source code 压缩包仅供查阅源码。
+**Windows x64 免安装版**　[下载 v0.41.1 便携 ZIP](https://github.com/bei-li16/TankStorm/releases/download/v0.41.1/TankStorm-v0.41.1-portable.zip) · [发布说明与校验文件](https://github.com/bei-li16/TankStorm/releases/tag/v0.41.1)。完整解压后双击 `TankStorm.exe`，保留包内所有文件。无需另装 Godot 或 Node.js。GitHub 的 Source code 压缩包仅供查阅源码。
 
-**v0.41.0 性能与存档优化**　原生客户端按需刷新页面，分批预取常用地图与战斗图集。采集前可检查预计入库及溢出，归队入口直接筛选收据。大存档的常规轮询仅同步变化字段，重复命令保留原操作前备份。详见[优化与复测](docs/73-optimization/README.md)及[v0.41.0 架构设计与详细设计](docs/README-design-docs.md)。
+**v0.41.1 稳定性修复**　世界地图等级随窗口缩放，在密集区域悬停图标即可查看等级与坐标。关闭游戏时等待混音器释放音效。开发环境可以按需下载并校验[源码素材](#源码素材与离线构建)，玩家无需额外操作。
+
+**v0.41.0 性能与存档优化**　原生客户端按需刷新页面，分批预取常用地图与战斗图集。采集前可检查预计入库及溢出，归队入口直接筛选收据。大存档的常规轮询仅同步变化字段，重复命令保留原操作前备份。详见[优化与复测](docs/73-optimization/README.md)及[v0.41.1 架构设计与详细设计](docs/README-design-docs.md)。
 
 v0.37—v0.40 的更新汇总见 [v0.40.0 发布说明](docs/69-v040-release.txt)。
 
@@ -163,12 +165,13 @@ v0.29 截图：[连续部署](docs/images/continuous-deployment-v029.png)、[39�
 | Python   | 3.10 或更新版本，用于下载固定版本的 Godot 工具链                       |
 | Godot    | 4.6.2 stable Windows x64，按下面的脚本准备                             |
 
-首次安装 npm 依赖和下载 Godot 时需要网络。完成准备后，游戏在本机运行，不依赖互联网服务。
+首次安装 npm 依赖、准备源码素材和下载 Godot 时需要网络。依赖和素材就绪后可离线构建。玩家使用便携版无需下载源码素材。
 
 ```powershell
 git clone https://github.com/bei-li16/TankStorm.git
 cd TankStorm
 npm ci
+npm run assets:restore
 python native/bootstrap-godot.py
 npm run dev
 ```
@@ -188,7 +191,20 @@ npm start
 
 分发时需保留整个输出目录，包括 `runtime/`、`rules/` 和 `licenses/`；不能只复制主 EXE。完整便携目录内置依赖，玩家无需安装 Godot 或 Node.js。存档保存在 Windows 用户目录，不会随构建覆盖。
 
-**本 Git 仓库仅保存源码、文档和源素材，不提交 EXE、DLL、Node/Godot 可执行文件、PCK、ZIP 或已打包游戏。** 构建结果保留在本地忽略目录中。
+**Git 跟踪源码、文档、素材清单与 Godot 导入设置。** PNG、WAV、EXE、DLL、PCK、ZIP、引擎缓存和已打包游戏均留在忽略目录或由 Release 分发。
+
+### 源码素材与离线构建
+
+从干净检出开始时，`npm run build:native`、`npm run build`、`npm run dev`、网页开发与构建、`npm test` 及其报告和监听命令会先检查素材。缺少文件时自动下载 [v0.41.0 源码素材 ZIP](https://github.com/bei-li16/TankStorm/releases/download/v0.41.0/TankStorm-v0.41.0-source-assets.zip)，校验包大小、SHA-256、成员清单和待写文件的摘要，按需补齐。已有文件即使修改过也会保留，内容差异会列出提示。直接调用 Godot、Vitest 或专项脚本前，先运行一次 `npm run assets:restore`。
+
+离线环境可以预先保存同一份 ZIP，在工程根目录执行以下命令。第二条仅在本地核对全部 52 份文件，遇到缺失或变更会以非零状态退出。
+
+```powershell
+python -B native/source_assets.py --archive "D:\Downloads\TankStorm-v0.41.0-source-assets.zip"
+npm run assets:check
+```
+
+[校验清单](native/source-assets.json)固定素材所属的版本，代码版本可以独立更新。维护者发布新素材时，先核对导入设置和原始文件，再运行 `python -B native/source_assets.py --pack`。脚本在 `tmp/` 下生成 ZIP 并刷新清单。新包需作为对应版本的 Release 附件提供，Git 中只更新清单和相关源码。
 
 ## 开发与验证
 
@@ -332,7 +348,7 @@ v0.17起等级上限为120，旧存档正常读取；已排队作业保留原费
 
 ## 素材与许可
 
-图片使用内置 imagegen 生成，图集和炮口元数据在仓库内；四车系音效由 [native/generate_audio.py](native/generate_audio.py) 确定性合成。普通构建直接使用已提交的 PNG/WAV，不需要图像生成服务或 API 密钥。重新生成音效时另需 Python 的 NumPy。
+图片使用内置 imagegen 生成，图集和炮口元数据在仓库内。四车系音效由 [native/generate_audio.py](native/generate_audio.py) 确定性合成。普通构建从源码素材包恢复 PNG 和 WAV，无需图像生成服务或 API 密钥。重新生成音效时另需 Python 的 NumPy。
 
 - [美术来源与提示词](native/assets/manifest.json)
 - [音效说明与散列](native/assets/audio/manifest.json)

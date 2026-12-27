@@ -154,6 +154,7 @@ var name_input: LineEdit
 var file_dialog: FileDialog
 var export_path = ""
 var muted = false
+var shutting_down := false
 var player: AudioStreamPlayer
 var battle_audio: Dictionary = {}
 var battle_voices: Array[AudioStreamPlayer] = []
@@ -205,6 +206,7 @@ func _ready():
 	Engine.max_fps = 60
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	DisplayServer.window_set_min_size(Vector2i(1120, 630))
+	get_viewport().size_changed.connect(_map_resized)
 	font = SystemFont.new()
 	font.font_names = PackedStringArray(["Microsoft YaHei UI", "Microsoft YaHei", "Arial"])
 	bold = SystemFont.new()
@@ -259,6 +261,8 @@ func _ready():
 		var voice = AudioStreamPlayer.new()
 		add_child(voice)
 		battle_voices.append(voice)
+	get_tree().auto_accept_quit = false
+	get_window().close_requested.connect(_request_quit)
 	if test_mode:
 		if "--battle-preview" in OS.get_cmdline_user_args() or "--v06-preview" in OS.get_cmdline_user_args() or "--v07-preview" in OS.get_cmdline_user_args():
 			_battle_preview()
@@ -282,6 +286,33 @@ func _warm_assets():
 		if ResourceLoader.load_threaded_request("res://assets/" + key + ".png","Texture2D") == OK:
 			warm_key = key
 			break
+
+func _request_quit(code: int = 0) -> void:
+	if shutting_down: return
+	shutting_down = true
+	process_mode = Node.PROCESS_MODE_DISABLED
+	# stop() detaches playback on the main thread, but the mixer may still own
+	# the final WAV reference. Keep pumping frames until those references go away.
+	var pending = _release_audio()
+	var deadline = Time.get_ticks_msec() + 1000
+	while pending.any(func(ref): return ref.get_ref() != null):
+		if Time.get_ticks_msec() >= deadline:
+			push_warning("Audio shutdown timed out on " + AudioServer.get_driver_name())
+			break
+		await get_tree().process_frame
+	get_tree().quit(code)
+
+func _release_audio() -> Array:
+	var pending = battle_audio.values().map(func(stream): return weakref(stream))
+	_stop_battle_audio()
+	for voice in battle_voices:
+		voice.stream = null
+	battle_audio.clear()
+	if player and player.stream:
+		pending.append(weakref(player.stream))
+		player.stop()
+		player.stream = null
+	return pending
 
 func _exit_tree():
 	# Consume an outstanding threaded request even when the player quits during boot.
@@ -531,6 +562,7 @@ func _expand_enemies(pack):
 	pack.erase("enemyProfiles")
 
 func request(payload: Dictionary):
+	if shutting_down: return
 	# Bind writes when enqueued. A lost load reply must not redirect an old
 	# formation or purchase to whichever profile the server has since opened.
 	if not s.is_empty() and payload.op not in ["boot","tick","list"]:
@@ -876,6 +908,7 @@ func _navigate(target, remember=true):
 		_validate_repair_quantity(true)
 
 func _action(id, data = null):
+	if shutting_down: return
 	queue_redraw()
 	if id=="retryStartup" and s.is_empty() and not waiting:
 		fatal = ""
@@ -1127,7 +1160,7 @@ func _action(id, data = null):
 		command({"type":"rest","minutes":rest_hours*60})
 	elif id.begins_with("rest:"):
 		command({"type":"rest","minutes":int(data)})
-	elif id.begins_with("site:"):
+	elif id.begins_with("site:") or id.begins_with("siteLevel:"):
 		selected_site = data
 	elif id == "mapSearch":
 		_text_prompt("coordinate", "%d,%d" % [_site().x, _site().y])
@@ -1384,7 +1417,7 @@ func _validate_repair_quantity(reset):
 	repair_limit = maximum
 
 func _sound(_shot: bool):
-	if muted:
+	if shutting_down or muted:
 		return
 	if player.stream:
 		player.play()
@@ -3014,20 +3047,37 @@ func _gather_estimate(site, formation=null):
 	var stored=mini(amount,space)
 	return {"store":stored,"excess":amount-stored,"space":space,"amount":amount,"gather":gather,"duration":duration,"vehicles":vehicles,"load":payload}
 
-func _map_badge(cell,p,level,occupied):
-	# At 1× the grid is only 28 × 15.625 px. Reserve the neighbouring cell before
-	# drawing a label, so a smaller nearby mine cannot disappear under the level.
-	var width=12 if level<10 else 19 if level<100 else 26
-	var height=15 if map_zoom<1.25 else 18
-	for side in [1,-1]:
-		var near=cell+Vector2i(side,0)
-		# Medium zoom fits one badge between adjacent sites, not two facing badges.
-		var lane=near if map_zoom<1.75 else Vector2i(mini(cell.x,near.x),cell.y)
-		if map_zoom<2.6 and occupied.has(lane): continue
-		var x=p.x+10 if side>0 else p.x-10-width
-		if x<MAP_RECT.position.x or x+width>MAP_RECT.end.x: continue
-		if map_zoom<2.6: occupied[lane]=true
-		return Rect2(x,clampf(p.y-height*0.5,MAP_RECT.position.y,MAP_RECT.end.y-height),width,height)
+func _map_resized():
+	if screen == "world": queue_redraw()
+
+func _map_level_size() -> int:
+	# The 1600x900 canvas is scaled to 70% at the smallest window. Keep the
+	# level at least 14 screen pixels, including when the map itself is at 1x.
+	var scale = clampf(get_viewport().get_final_transform().get_scale().x, 0.7, 1.0)
+	return ceili(maxf(16.0, 14.0 / scale) * ui_scale - 0.0001)
+
+func _map_hover_site() -> String:
+	if hover.begins_with("site:") or hover.begins_with("siteLevel:"):
+		return hover.get_slice(":", 1)
+	return ""
+
+func _map_badge(p: Vector2, label: String, px: int, occupied: Array[Rect2]) -> Rect2:
+	# Reserve actual bounds, including neighbouring rows. Three digits can be
+	# wider than one grid cell. A crowded marker still has its hover readout.
+	var width = ceilf(latin.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x) + 6
+	var height = px + 1
+	var y = clampf(p.y - height * 0.5, MAP_RECT.position.y, MAP_RECT.end.y - height)
+	for x in [p.x + 11, p.x - 11 - width]:
+		var badge = Rect2(x, y, width, height)
+		if not MAP_RECT.encloses(badge): continue
+		var free_space = true
+		for rect in occupied:
+			if rect.intersects(badge):
+				free_space = false
+				break
+		if free_space:
+			occupied.append(badge.grow(2)) # Leave a gap between facing labels.
+			return badge
 	return Rect2()
 
 func _draw_world():
@@ -3044,14 +3094,17 @@ func _draw_world():
 	_button("mapSelected", "当前目标", Rect2(351, 208, 136, 32))
 	_button("mapZoomOut", "−", Rect2(500, 208, 45, 32))
 	_button("mapZoomIn", "+", Rect2(554, 208, 45, 32))
+	var level_px = _map_level_size()
 	var map_hint="%.1f×  滚轮缩放 / 右键拖动"%map_zoom
-	if not _map_matches(_site()): map_hint="%.1f×"%map_zoom
-	elif hover.begins_with("site:"):
+	var hover_site = _map_hover_site()
+	var show_clear = not _map_matches(_site()) and hover_site.is_empty()
+	if show_clear: map_hint="%.1f×"%map_zoom
+	elif not hover_site.is_empty():
 		for point in s.world:
-			if hover=="site:"+point.id:
+			if hover_site==point.id:
 				map_hint="%.1f×  %s  Lv.%d   [%02d, %02d]"%[map_zoom,point.name,point.level,point.x,point.y]
 				break
-	_fit_text(map_hint,Vector2(615,230),374,14,GOLD)
+	_fit_text(map_hint,Vector2(615,230),374,roundi(level_px/ui_scale),GOLD)
 	if _asset("worldmap"):
 		var tex = textures.worldmap
 		var extent = Vector2.ONE * (32.0 / map_zoom)
@@ -3083,41 +3136,47 @@ func _draw_world():
 				elif m.phase == "gathering":
 					p = 1
 				draw_circle(home.lerp(end, p), 4, Color("f5e9b6"))
-	var occupied={}
-	if map_zoom<1.75:
-		occupied[Vector2i(s.home.x,s.home.y)]=true
-		for point in s.world:
-			if _map_matches(point) or point.id==selected_site:
-				occupied[Vector2i(point.x,point.y)]=true
+	var occupied: Array[Rect2] = []
+	if ambient.visible:
+		occupied.append(Rect2(home-Vector2(24,30),Vector2(48,54)))
+	var visible_sites=[]
+	var half_height = minf(11, MAP_RECT.size.y * map_zoom / 64.0)
 	for site in s.world:
 		if not _map_matches(site) and site.id!=selected_site: continue
 		var p = _map_point(Vector2(site.x + 0.5, site.y + 0.5))
-		if not MAP_RECT.has_point(p):
-			continue
+		if not MAP_RECT.has_point(p): continue
+		occupied.append(Rect2(p - Vector2(11,11),Vector2(22,22)))
+		var marker = Rect2(p.x-11, p.y-half_height, 22, 2*half_height)
+		_hit("site:"+site.id, marker.intersection(MAP_RECT), site.id)
+		visible_sites.append(site)
+	for site in visible_sites:
+		var p = _map_point(Vector2(site.x + 0.5, site.y + 0.5))
 		var col = RED if site.kind == "npc" else GREEN if site.reserve > 0 else MUTED
-		if site.id == selected_site:
-			draw_arc(p, 17, 0, TAU, 32, GOLD, 2, true)
+		var hovered = hover_site==site.id
+		if site.id == selected_site or hovered:
+			draw_arc(p, 13, 0, TAU, 32, Color.WHITE if hovered else GOLD, 2, true)
 		if site.kind == "npc":
 			draw_circle(p, 10, Color(0.18, 0.08, 0.05, 0.9))
 			draw_colored_polygon(PackedVector2Array([p + Vector2(0, -6), p + Vector2(6, 0), p + Vector2(0, 6), p + Vector2(-6, 0)]), col)
 		else:
 			draw_circle(p, 11, Color(0.03, 0.08, 0.065, 0.87))
 			_icon(RES.find(site.resource), Rect2(p - Vector2(11, 11), Vector2(22, 22)))
-		var badge=_map_badge(Vector2i(site.x,site.y),p,site.level,occupied)
-		var hit=Rect2(p-Vector2(11,11),Vector2(22,22))
+		var level = str(int(site.level))
+		var badge = _map_badge(p,level,level_px,occupied)
 		if badge.has_area():
-			draw_rect(badge,Color(0.035,0.08,0.075,0.90))
-			draw_string(latin,badge.position+Vector2(0,badge.size.y/2+4.8),str(int(site.level)),HORIZONTAL_ALIGNMENT_CENTER,badge.size.x,14,GOLD if site.id==selected_site else TEXT)
-			hit=hit.merge(badge)
+			var highlighted = site.id==selected_site or hovered
+			draw_rect(badge,Color("f1ce86") if highlighted else Color("091916f5"))
+			draw_string(latin,badge.position+Vector2(0,badge.size.y/2+level_px*0.35),level,HORIZONTAL_ALIGNMENT_CENTER,badge.size.x,level_px,PANEL if highlighted else Color.WHITE)
+			# A badge can extend beyond the marker's grid row at 1x. Keep both
+			# hot areas exact instead of spanning the empty corners between them.
+			_hit("siteLevel:"+site.id, badge, site.id)
 		if s.intel.has(site.id): draw_circle(p+Vector2(-7,-7),3,GOLD)
 		if map_zoom>=3 and MAP_RECT.grow(-38).has_point(p): _text(site.name,p+Vector2(-25,26),14,TEXT)
-		var half_height=minf(12,MAP_RECT.size.y*map_zoom/64.0-0.1)
-		_hit("site:" + site.id, Rect2(hit.position.x,p.y-half_height,hit.size.x,2*half_height).intersection(MAP_RECT),site.id)
 	for i in range(mini(3,s.presets.size())):
 		_button("worldPreset",s.presets[i].name,Rect2(62+i*200,797,186,31),i)
 	_button("nav:army","调整下一队编队",Rect2(679,797,311,31),"army")
 	var site = _site()
-	if not _map_matches(site):
+	if show_clear:
 		_button("mapClear","已选目标在筛选外 · 显示全部",Rect2(663,208,331,32),null,true)
 	_panel(Rect2(1040, 202, 520, 367), Color("131e1e"), LINE)
 	_icon(RES.find(site.resource), Rect2(1056, 217, 83, 83))
@@ -4018,7 +4077,7 @@ func _smoke_test():
 			break
 	if s.is_empty():
 		print("NATIVE_SMOKE_FAILED: boot: " + fatal)
-		get_tree().quit(2)
+		_request_quit(2)
 		return
 	var out = ProjectSettings.globalize_path("res://../artifacts/native")
 	for arg in OS.get_cmdline_user_args():
@@ -4028,149 +4087,149 @@ func _smoke_test():
 	if "--defense39-only" in OS.get_cmdline_user_args():
 		var passed=await _defense39_qa(out)
 		print("V39_DEFENSE_QA: ",passed)
-		if not passed or not "--qa-stay" in OS.get_cmdline_user_args(): get_tree().quit(0 if passed else 82)
+		if not passed or not "--qa-stay" in OS.get_cmdline_user_args(): _request_quit(0 if passed else 82)
 		return
 	if "--campaign38-only" in OS.get_cmdline_user_args():
 		var passed=await _campaign38_qa(out)
 		print("V38_CAMPAIGN_INTEL_QA: ",passed)
-		if not passed or not "--qa-stay" in OS.get_cmdline_user_args(): get_tree().quit(0 if passed else 81)
+		if not passed or not "--qa-stay" in OS.get_cmdline_user_args(): _request_quit(0 if passed else 81)
 		return
 	if "--combat37-only" in OS.get_cmdline_user_args():
 		var passed=await _combat37_qa(out)
 		print("V37_COMBAT_GROWTH_QA: ",passed)
-		if not passed or not "--qa-stay" in OS.get_cmdline_user_args(): get_tree().quit(0 if passed else 80)
+		if not passed or not "--qa-stay" in OS.get_cmdline_user_args(): _request_quit(0 if passed else 80)
 		return
 	if "--research36-only" in OS.get_cmdline_user_args():
 		var passed=await _research36_qa(out)
 		print("V36_BASE_RESEARCH_QA: ",passed)
-		if not passed or not "--qa-stay" in OS.get_cmdline_user_args(): get_tree().quit(0 if passed else 79)
+		if not passed or not "--qa-stay" in OS.get_cmdline_user_args(): _request_quit(0 if passed else 79)
 		return
 	if "--research35-only" in OS.get_cmdline_user_args():
 		var passed=await _research35_qa(out)
 		print("V35_RESEARCH_QA: ",passed)
-		if not passed or not "--qa-stay" in OS.get_cmdline_user_args(): get_tree().quit(0 if passed else 78)
+		if not passed or not "--qa-stay" in OS.get_cmdline_user_args(): _request_quit(0 if passed else 78)
 		return
 	if "--operations34-only" in OS.get_cmdline_user_args():
 		var passed=await _operations34_qa(out)
 		print("V34_OPERATIONS_QA: ",passed)
-		if not passed or not "--qa-stay" in OS.get_cmdline_user_args(): get_tree().quit(0 if passed else 77)
+		if not passed or not "--qa-stay" in OS.get_cmdline_user_args(): _request_quit(0 if passed else 77)
 		return
 	if "--command33-only" in OS.get_cmdline_user_args():
 		var passed=await _command33_qa(out)
 		print("V33_COMMAND_QA: ",passed)
-		if not passed or not "--qa-stay" in OS.get_cmdline_user_args(): get_tree().quit(0 if passed else 76)
+		if not passed or not "--qa-stay" in OS.get_cmdline_user_args(): _request_quit(0 if passed else 76)
 		return
 	if "--base32-only" in OS.get_cmdline_user_args():
 		var passed=await _base32_qa(out)
 		print("V32_BASE_QA: ",passed)
-		if not passed or not "--qa-stay" in OS.get_cmdline_user_args(): get_tree().quit(0 if passed else 75)
+		if not passed or not "--qa-stay" in OS.get_cmdline_user_args(): _request_quit(0 if passed else 75)
 		return
 	if "--expeditions31-only" in OS.get_cmdline_user_args():
 		var passed = await _expeditions31_qa(out)
 		print("V31_EXPEDITIONS_QA: ",passed)
-		if not passed or not "--qa-stay" in OS.get_cmdline_user_args(): get_tree().quit(0 if passed else 74)
+		if not passed or not "--qa-stay" in OS.get_cmdline_user_args(): _request_quit(0 if passed else 74)
 		return
 	if "--workshops30-only" in OS.get_cmdline_user_args():
 		var passed = await _workshops30_qa(out)
 		print("V30_WORKSHOPS_QA: ",passed)
-		if not passed or not "--qa-stay" in OS.get_cmdline_user_args(): get_tree().quit(0 if passed else 73)
+		if not passed or not "--qa-stay" in OS.get_cmdline_user_args(): _request_quit(0 if passed else 73)
 		return
 	if "--library29-only" in OS.get_cmdline_user_args():
 		var passed = await _library29_qa(out)
 		print("V29_LIBRARY_QA: ",passed)
-		if not passed or not "--qa-stay" in OS.get_cmdline_user_args(): get_tree().quit(0 if passed else 72)
+		if not passed or not "--qa-stay" in OS.get_cmdline_user_args(): _request_quit(0 if passed else 72)
 		return
 	if "--districts28-only" in OS.get_cmdline_user_args():
 		var passed = await _districts28_qa(out)
 		print("V28_DISTRICTS_QA: ",passed)
-		if not passed or not "--qa-stay" in OS.get_cmdline_user_args(): get_tree().quit(0 if passed else 71)
+		if not passed or not "--qa-stay" in OS.get_cmdline_user_args(): _request_quit(0 if passed else 71)
 		return
 	if "--presets271-only" in OS.get_cmdline_user_args():
 		var passed = await _presets271_qa(out)
 		print("V271_PRESETS_QA: ",passed)
-		if not passed or not "--qa-stay" in OS.get_cmdline_user_args(): get_tree().quit(0 if passed else 70)
+		if not passed or not "--qa-stay" in OS.get_cmdline_user_args(): _request_quit(0 if passed else 70)
 		return
 	if "--materials27-only" in OS.get_cmdline_user_args():
 		var passed = await _materials27_qa(out)
 		print("V27_MATERIALS_QA: ",passed)
-		if not passed or not "--qa-stay" in OS.get_cmdline_user_args(): get_tree().quit(0 if passed else 69)
+		if not passed or not "--qa-stay" in OS.get_cmdline_user_args(): _request_quit(0 if passed else 69)
 		return
 	if "--workstations26-only" in OS.get_cmdline_user_args():
 		var passed = await _workstations26_qa(out)
 		print("V26_WORKSTATIONS_QA: ",passed)
-		if not passed or not "--qa-stay" in OS.get_cmdline_user_args(): get_tree().quit(0 if passed else 68)
+		if not passed or not "--qa-stay" in OS.get_cmdline_user_args(): _request_quit(0 if passed else 68)
 		return
 	if "--experience25-only" in OS.get_cmdline_user_args():
 		var passed = await _experience25_qa(out)
 		print("V25_EXPERIENCE_QA: ",passed)
-		get_tree().quit(0 if passed else 67)
+		_request_quit(0 if passed else 67)
 		return
 	if "--round-hud-only" in OS.get_cmdline_user_args():
 		var passed = await _round_hud_qa(out)
 		if passed: passed = await _combat_qa(out,"v22")
 		if passed: passed = await _rocket_live_qa(out)
 		print("V243_ROUND_QA: ",passed)
-		get_tree().quit(0 if passed else 66)
+		_request_quit(0 if passed else 66)
 		return
 	if "--indirect-fire-only" in OS.get_cmdline_user_args():
 		var passed = await _combat_qa(out,"v22")
 		if passed: passed = await _rocket_live_qa(out)
 		if passed: passed = await _indirect_fire_qa(out)
 		print("V242_INDIRECT_QA: ",passed)
-		get_tree().quit(0 if passed else 65)
+		_request_quit(0 if passed else 65)
 		return
 	if "--rocket-salvo-only" in OS.get_cmdline_user_args():
 		var passed = await _combat_qa(out,"v22")
 		if passed: passed = await _rocket_live_qa(out)
 		print("V241_ROCKET_QA: ",passed)
-		get_tree().quit(0 if passed else 64)
+		_request_quit(0 if passed else 64)
 		return
 	if "--core-chapters-only" in OS.get_cmdline_user_args():
 		var passed = await _core_chapters_qa(out)
 		print("V24_NATIVE_QA: ", passed)
-		get_tree().quit(0 if passed else 63)
+		_request_quit(0 if passed else 63)
 		return
 	if "--dispatch-only" in OS.get_cmdline_user_args():
 		var passed = await _dispatch_qa(out)
 		print("V23_NATIVE_QA: ", passed)
-		get_tree().quit(0 if passed else 62)
+		_request_quit(0 if passed else 62)
 		return
 	if "--unlock-only" in OS.get_cmdline_user_args():
 		var passed=await _v21_qa(out)
 		print("V21_NATIVE_QA: ",passed)
-		get_tree().quit(0 if passed else 60)
+		_request_quit(0 if passed else 60)
 		return
 	if "--tank-targets-only" in OS.get_cmdline_user_args():
 		var passed=await _combat_qa(out,"v22")
 		print("V22_NATIVE_QA: ",passed)
-		get_tree().quit(0 if passed else 61)
+		_request_quit(0 if passed else 61)
 		return
 	if "--combat-only" in OS.get_cmdline_user_args():
 		var passed=await _combat_qa(out)
 		print("V20_NATIVE_QA: ",passed)
-		get_tree().quit(0 if passed else 59)
+		_request_quit(0 if passed else 59)
 		return
 	if "--pacing-only" in OS.get_cmdline_user_args():
 		var passed=await _v19_qa(out)
 		print("V19_NATIVE_QA: ",passed)
-		get_tree().quit(0 if passed else 58)
+		_request_quit(0 if passed else 58)
 		return
 	if "--economy-only" in OS.get_cmdline_user_args():
 		var passed=await _v18_qa(out)
-		get_tree().quit(0 if passed else 57)
+		_request_quit(0 if passed else 57)
 		return
 	if "--growth-only" in OS.get_cmdline_user_args():
 		var passed=await _v17_qa(out)
-		get_tree().quit(0 if passed else 56)
+		_request_quit(0 if passed else 56)
 		return
 	if "--library-only" in OS.get_cmdline_user_args():
 		var passed=await _v16_qa(out)
-		get_tree().quit(0 if passed else 55)
+		_request_quit(0 if passed else 55)
 		return
 	if "--v15-only" in OS.get_cmdline_user_args():
 		var passed=await _v15_qa(out)
 		print("V15_NATIVE_QA: ",passed)
-		get_tree().quit(0 if passed else 54)
+		_request_quit(0 if passed else 54)
 		return
 	for tab in ["base", "factory", "army", "research", "campaign", "world", "commander", "reports", "settings", "vip", "queues"]:
 		_navigate(tab)
@@ -4184,14 +4243,14 @@ func _smoke_test():
 	await _settled()
 	if not s.jobs.has("production"):
 		print("NATIVE_SMOKE_FAILED: production")
-		get_tree().quit(3)
+		_request_quit(3)
 		return
 	_action("accelerate:production", "production")
 	_confirm_action()
 	await _settled()
 	if s.available.tank_t1 != 25:
 		print("NATIVE_SMOKE_FAILED: accelerate")
-		get_tree().quit(4)
+		_request_quit(4)
 		return
 	_action("formationAuto")
 	await _settled()
@@ -4201,7 +4260,7 @@ func _smoke_test():
 	await _settled()
 	if report.is_empty() or screen != "battle":
 		print("NATIVE_SMOKE_FAILED: battle")
-		get_tree().quit(5)
+		_request_quit(5)
 		return
 	measure_frames = true
 	await get_tree().create_timer(3.0).timeout
@@ -4227,7 +4286,7 @@ func _smoke_test():
 	details_dialog.get_texture().get_image().save_png(out.path_join("report-details.png"))
 	if not details_text.text.contains("逐次伤害日志") or not details_text.text.contains("结算结果"):
 		print("NATIVE_SMOKE_FAILED: report details")
-		get_tree().quit(6)
+		_request_quit(6)
 		return
 	details_dialog.hide()
 	_navigate("factory")
@@ -4237,7 +4296,7 @@ func _smoke_test():
 	await RenderingServer.frame_post_draw
 	details_dialog.get_texture().get_image().save_png(out.path_join("unit-guide.png"))
 	if not details_text.text.contains("伤害倍率"):
-		get_tree().quit(7)
+		_request_quit(7)
 		return
 	details_dialog.hide()
 	_navigate("world")
@@ -4247,7 +4306,7 @@ func _smoke_test():
 	text_dialog.hide()
 	if selected_site != "site-0" or map_zoom < 2:
 		print("NATIVE_SMOKE_FAILED: map coordinates")
-		get_tree().quit(8)
+		_request_quit(8)
 		return
 	await get_tree().create_timer(0.07).timeout
 	await RenderingServer.frame_post_draw
@@ -4257,13 +4316,13 @@ func _smoke_test():
 	await _settled()
 	if not confirm_dialog.visible:
 		print("NATIVE_SMOKE_FAILED: confirmation")
-		get_tree().quit(9)
+		_request_quit(9)
 		return
 	confirm_dialog.hide()
 	await _settled()
 	if s.get("timeOffset", 0) != 0:
 		print("NATIVE_SMOKE_FAILED: cancelled rest mutated save")
-		get_tree().quit(10)
+		_request_quit(10)
 		return
 	_action("rest:60", 60)
 	await _settled()
@@ -4271,7 +4330,7 @@ func _smoke_test():
 	await _settled()
 	if s.get("timeOffset", 0) != 3600000:
 		print("NATIVE_SMOKE_FAILED: rest clock")
-		get_tree().quit(11)
+		_request_quit(11)
 		return
 	var old_id = s.id
 	dialog_mode = "export"
@@ -4282,7 +4341,7 @@ func _smoke_test():
 	await _settled()
 	if s.id == old_id or s.get("timeOffset", 0) != 3600000 or s.available.tank_t1 != 25:
 		print("NATIVE_SMOKE_FAILED: import callback roundtrip")
-		get_tree().quit(12)
+		_request_quit(12)
 		return
 	var imported_id = s.id
 	draft = [{"unitId": "tank_t1", "count": 5}, null, null, null, null, null]
@@ -4294,7 +4353,7 @@ func _smoke_test():
 	await _settled()
 	if dirty or s.formation[0].count != 5:
 		print("NATIVE_SMOKE_FAILED: F5 formation save")
-		get_tree().quit(13)
+		_request_quit(13)
 		return
 	_action("copy")
 	name_input.text = "决战前存档副本"
@@ -4304,20 +4363,20 @@ func _smoke_test():
 	var copied_id = s.id
 	if copied_id == imported_id or s.nickname != "决战前存档副本":
 		print("NATIVE_SMOKE_FAILED: save copy")
-		get_tree().quit(14)
+		_request_quit(14)
 		return
 	draft[0].count = 4
 	dirty = true
 	_action("load:" + imported_id, imported_id)
 	if not confirm_dialog.visible:
 		print("NATIVE_SMOKE_FAILED: unsaved edits confirmation")
-		get_tree().quit(15)
+		_request_quit(15)
 		return
 	_cancel_action()
 	confirm_dialog.hide()
 	await _settled()
 	if s.id != copied_id or not dirty or draft[0].count != 4:
-		get_tree().quit(16)
+		_request_quit(16)
 		return
 	_action("save")
 	await _settled()
@@ -4325,12 +4384,12 @@ func _smoke_test():
 	await _settled()
 	if s.id != imported_id or s.formation[0].count != 5:
 		print("NATIVE_SMOKE_FAILED: independent save switch")
-		get_tree().quit(17)
+		_request_quit(17)
 		return
 	_action("load:" + copied_id, copied_id)
 	await _settled()
 	if s.id != copied_id or s.formation[0].count != 4:
-		get_tree().quit(18)
+		_request_quit(18)
 		return
 	# Re-export to an existing destination to exercise atomic file replacement.
 	dialog_mode = "export"
@@ -4339,7 +4398,7 @@ func _smoke_test():
 	var replacement = JSON.parse_string(FileAccess.get_file_as_string(out.path_join("native-ui-roundtrip.json")))
 	if replacement == null or replacement.state.formation[0].count != 4:
 		print("NATIVE_SMOKE_FAILED: overwrite export")
-		get_tree().quit(19)
+		_request_quit(19)
 		return
 	# Rejected imports preserve both the current slot and an unsaved formation.
 	var invalid_path = out.path_join("invalid-qa.json")
@@ -4352,7 +4411,7 @@ func _smoke_test():
 	await _settled()
 	if s.id != copied_id or not dirty or draft[0].count != 3:
 		print("NATIVE_SMOKE_FAILED: rejected import discarded draft")
-		get_tree().quit(20)
+		_request_quit(20)
 		return
 	_action("save")
 	await _settled()
@@ -4363,7 +4422,7 @@ func _smoke_test():
 	await _settled()
 	if s.id == copied_id or s.available.tank_t1 != 20:
 		print("NATIVE_SMOKE_FAILED: new save")
-		get_tree().quit(21)
+		_request_quit(21)
 		return
 	_action("load:" + copied_id, copied_id)
 	await _settled()
@@ -4377,25 +4436,25 @@ func _smoke_test():
 	var advanced_save = out.path_join("arsenal-journey-save.json")
 	if not FileAccess.file_exists(advanced_save):
 		print("NATIVE_SMOKE_FAILED: missing arsenal journey fixture")
-		get_tree().quit(22)
+		_request_quit(22)
 		return
 	dialog_mode = "import"
 	_file_selected(advanced_save)
 	await _settled()
 	if s.buildings.factory != 20 or s.arsenal.cleared.size() != 8:
 		print("NATIVE_SMOKE_FAILED: advanced import")
-		get_tree().quit(23)
+		_request_quit(23)
 		return
 	_navigate("factory")
 	tier = 7
 	quantity_input.text = "27"
 	quantity_input.text_changed.emit("27")
 	if quantity != 27:
-		get_tree().quit(24)
+		_request_quit(24)
 		return
 	_action("quantityMax")
 	if quantity != info.unitStats.tank_t7.produce.max or quantity_input.text != str(quantity):
-		get_tree().quit(25)
+		_request_quit(25)
 		return
 	toast_until = 0
 	await get_tree().create_timer(0.07).timeout
@@ -4404,7 +4463,7 @@ func _smoke_test():
 	_action("productionMode:refit", "refit")
 	_action("quantityMax")
 	if quantity != info.unitStats.tank_t7.refit.max:
-		get_tree().quit(26)
+		_request_quit(26)
 		return
 	await get_tree().create_timer(0.07).timeout
 	await RenderingServer.frame_post_draw
@@ -4415,13 +4474,13 @@ func _smoke_test():
 	await _settled()
 	if not s.jobs.has("production:refit") or s.jobs["production:refit"].get("sourceUnitId", "") != "tank_t6":
 		print("NATIVE_SMOKE_FAILED: refit start")
-		get_tree().quit(27)
+		_request_quit(27)
 		return
 	_action("accelerate:production", "production")
 	_confirm_action()
 	await _settled()
 	if s.available.tank_t7 != old_units + 1:
-		get_tree().quit(28)
+		_request_quit(28)
 		return
 	production_mode = "produce"
 	selected_factory = "factory"
@@ -4447,7 +4506,7 @@ func _smoke_test():
 					var first_step = _shot_point(pose.muzzle, target, pose.launch, 0.001, u.classId == "rocket" or u.classId == "spg") - pose.muzzle
 					if muzzle_ray.dot(first_step.normalized()) < 0.99998:
 						print("NATIVE_SMOKE_FAILED: barrel alignment " + u.unitId)
-						get_tree().quit(29)
+						_request_quit(29)
 						return
 	_action("dungeonTraining")
 	_action("deploymentConfirm")
@@ -4465,7 +4524,7 @@ func _smoke_test():
 	await RenderingServer.frame_post_draw
 	if paused_frame.get_data() != get_viewport().get_texture().get_image().get_data():
 		print("NATIVE_SMOKE_FAILED: pause did not freeze battle")
-		get_tree().quit(30)
+		_request_quit(30)
 		return
 	battle_paused = false
 	await get_tree().create_timer(0.35).timeout
@@ -4481,83 +4540,83 @@ func _smoke_test():
 	stats["pause_freezes_scene"] = "pass"
 	if not await _battle_scene_qa(out):
 		print("NATIVE_SMOKE_FAILED: diagonal battle scene")
-		get_tree().quit(31)
+		_request_quit(31)
 		return
 	stats["diagonal_battle_and_six_target_salvo"] = "pass"
 	if not await _v06_qa(out):
 		print("NATIVE_SMOKE_FAILED: v06 campaign / VIP / destruction")
-		get_tree().quit(43)
+		_request_quit(43)
 		return
 	stats["v06_campaign_unlock_vip_queues_destruction"] = "pass"
 	if not await _v07_qa(out):
 		print("NATIVE_SMOKE_FAILED: v07 wreck / audio / silhouettes")
-		get_tree().quit(44)
+		_request_quit(44)
 		return
 	stats["v07_world_fixed_wrecks_class_audio_silhouettes"] = "pass"
 	if not await _v08_qa(out):
 		print("NATIVE_SMOKE_FAILED: v08 repair / independent factories")
-		get_tree().quit(45)
+		_request_quit(45)
 		return
 	stats["v08_repair_industry_parallel_and_cancel"] = "pass"
 	if not await _v09_qa(out):
 		print("NATIVE_SMOKE_FAILED: v09 tree / instant VIP / travel")
-		get_tree().quit(46)
+		_request_quit(46)
 		return
 	stats["v09_research_tree_auto_vip_economy"] = "pass"
 	if not await _v091_qa(out):
 		print("NATIVE_SMOKE_FAILED: v091 pre-battle deployment")
-		get_tree().quit(47)
+		_request_quit(47)
 		return
 	stats["v091_deployment_edit_cancel_confirm"] = "pass"
 	if not await _v10_qa(out):
 		print("NATIVE_SMOKE_FAILED: v10 movement / sequential fire / tactics")
-		get_tree().quit(48)
+		_request_quit(48)
 		return
 	stats["v10_axis_motion_sequential_fire_tactics_replay"] = "pass"
 	if not await _v11_qa(out):
 		print("NATIVE_SMOKE_FAILED: v11 direct upgrade / inventory / settlement / core icons")
-		get_tree().quit(49)
+		_request_quit(49)
 		return
 	stats["v11_industry_inventory_settlement_core_icons"] = "pass"
 	FileAccess.open(out.path_join("smoke.json"), FileAccess.WRITE).store_string(JSON.stringify(stats, "  "))
 	if not await _v12_qa(out):
 		print("NATIVE_SMOKE_FAILED: v12 experience / resolutions")
-		get_tree().quit(51)
+		_request_quit(51)
 		return
 	stats["v12_state_scroll_steps_world_settings_resolutions"]="pass"
 	if not await _v13_qa(out):
 		print("NATIVE_SMOKE_FAILED: v13 repair / archive / planning")
-		get_tree().quit(52)
+		_request_quit(52)
 		return
 	stats["v13_repair_limits_archives_preview_presets_honors"]="pass"
 	if not await _v14_qa(out):
 		print("NATIVE_SMOKE_FAILED: v14 rounds / power / chapters / command")
-		get_tree().quit(53)
+		_request_quit(53)
 		return
 	stats["v14_rounds_power_chapters_command_retry"]="pass"
 	if not await _v15_qa(out):
 		print("NATIVE_SMOKE_FAILED: v15 recovery / core mainline / attributes")
-		get_tree().quit(54)
+		_request_quit(54)
 		return
 	stats["v15_repair_all_core_mainline_attributes"]="pass"
 	if not await _v16_qa(out):
 		print("NATIVE_SMOKE_FAILED: library")
-		get_tree().quit(55)
+		_request_quit(55)
 		return
 	stats["v16_library"]="pass"
 	if not await _v17_qa(out):
 		print("NATIVE_SMOKE_FAILED: growth and amount format")
-		get_tree().quit(56)
+		_request_quit(56)
 		return
 	stats["v17_growth120_resource_format"]="pass"
 	if not await _v18_qa(out):
 		print("NATIVE_SMOKE_FAILED: economy and world")
-		get_tree().quit(57)
+		_request_quit(57)
 		return
 	stats["v18_economy_world_transport"]="pass"
 	FileAccess.open(out.path_join("smoke.json"),FileAccess.WRITE).store_string(JSON.stringify(stats,"  "))
 	print("NATIVE_SMOKE_PASS: " + JSON.stringify(stats))
-	get_tree().quit()
+	_request_quit()
 
 func _battle_preview():
 	for i in range(160):
@@ -4569,11 +4628,11 @@ func _battle_preview():
 		if arg.begins_with("--qa-output="):
 			out = arg.trim_prefix("--qa-output=")
 	if s.is_empty() or out == "":
-		get_tree().quit(41)
+		_request_quit(41)
 		return
 	var passed = await _v07_qa(out) if "--v07-preview" in OS.get_cmdline_user_args() else await _v06_qa(out) if "--v06-preview" in OS.get_cmdline_user_args() else await _battle_scene_qa(out)
 	print("BATTLE_SCENE_QA: ", passed)
-	get_tree().quit(0 if passed else 42)
+	_request_quit(0 if passed else 42)
 
 func _battle_scene_qa(out):
 	var fixture = JSON.parse_string(FileAccess.get_file_as_string(out.path_join("battle-report-v05.json")))

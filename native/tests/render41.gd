@@ -21,9 +21,18 @@ func _initialize():
 		if not game._asset(name): quit(4); return
 	for cls in game.CLASSES:
 		for t in [6,7]:
-			if not game._asset(game._core_texture(cls+"_core"+str(t))): quit(5); return
+			var core = game._asset(game._core_texture(cls+"_core"+str(t)))
+			if not core or (core is AtlasTexture and not core.atlas): quit(5); return
 	for data in game.battle_sprite_meta.values():
 		if not game._asset(data.atlas): quit(6); return
+	for cls in game.CLASSES:
+		for phase in ["fire", "impact"]:
+			if not _check_sound(cls+"_"+phase): quit(7); return
+	if not _check_sound("vehicle_destroyed"): quit(8); return
 	print("RENDER41_PASS ",game.textures.size())
 	game.free()
 	quit(0)
+
+func _check_sound(key: String) -> bool:
+	var sound = load("res://assets/audio/" + key + ".wav")
+	return sound is AudioStreamWAV and sound.get_length() > 0

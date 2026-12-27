@@ -93,20 +93,27 @@ func _ux_recover():
 	await _ux_idle()
 	_ux_check(dirty and draft[0].count==3 and s.formation==saved,"rejected import retains draft")
 
+func _ux_quit(code: int):
+	# The same harness can run against a release predating the audio shutdown path.
+	if has_method("_request_quit"):
+		call("_request_quit",code)
+	else:
+		get_tree().quit(code)
+
 func _smoke_test():
 	muted = true
 	if qa_recovery:
 		await _ux_recover()
 		FileAccess.open(qa_dir.path_join("ui.json"),FileAccess.WRITE).store_string(JSON.stringify({"pass":qa_ok,"events":qa_log}))
 		print("UX41_RECOVERY: ",qa_ok)
-		get_tree().quit(0 if qa_ok else 84)
+		_ux_quit(0 if qa_ok else 84)
 		return
 	for i in range(400):
 		if not s.is_empty() or not fatal.is_empty(): break
 		await get_tree().create_timer(0.05).timeout
 	if s.is_empty() or "smoke-" not in save_root:
 		push_error("UX41 boot failed " + fatal)
-		get_tree().quit(2)
+		_ux_quit(2)
 		return
 	poll = -10000
 	get_window().size = Vector2i(1920,1080)
@@ -115,7 +122,7 @@ func _smoke_test():
 	if "--reopen" in OS.get_cmdline_user_args():
 		await _ux_warehouse()
 		FileAccess.open(qa_dir.path_join("ui.json"),FileAccess.WRITE).store_string(JSON.stringify({"pass":qa_ok,"events":qa_log}))
-		get_tree().quit(0 if qa_ok else 85)
+		_ux_quit(0 if qa_ok else 85)
 		return
 	await _ux_research()
 	if qa_ok: await _ux_manufacture()
@@ -127,7 +134,7 @@ func _smoke_test():
 	var data = {"pass":qa_ok,"events":qa_log,"filter_ms":qa_filters,"version":ProjectSettings.get_setting("application/config/version")}
 	FileAccess.open(qa_dir.path_join("ui.json"),FileAccess.WRITE).store_string(JSON.stringify(data,"  "))
 	print("UX41_UI: ",qa_ok)
-	get_tree().quit(0 if qa_ok else 83)
+	_ux_quit(0 if qa_ok else 83)
 
 func _ux_check(value, label):
 	if qa_ok and not value:
@@ -354,6 +361,46 @@ func _ux_expedition(full):
 	details_dialog.hide()
 	await _ux_frame()
 
+func _ux_world_levels():
+	# Exercise real hot areas and the no-space fallback at minimum window size.
+	var original = [get_window().size, ui_scale, selected_site, map_zoom, map_center]
+	get_window().size = Vector2i(1120,630)
+	await _ux_frame()
+	for scale_value in [1.0,1.2]:
+		ui_scale = scale_value
+		for zoom in [1.0,1.25,2.0,3.0]:
+			map_zoom = zoom
+			_map_clamp()
+			queue_redraw()
+			await _ux_frame()
+			var areas = buttons.filter(func(b): return b.id.begins_with("site:") or b.id.begins_with("siteLevel:"))
+			var badges = areas.filter(func(b): return b.id.begins_with("siteLevel:"))
+			if not _ux_check(not badges.is_empty(),"missing map levels"): return
+			for i in range(areas.size()):
+				var a = areas[i]
+				if not _ux_check(MAP_RECT.encloses(a.rect), "map edge "+a.id): return
+				for j in range(i):
+					var b = areas[j]
+					if not _ux_check(not a.rect.intersects(b.rect),"overlap %s / %s"%[a.id,b.id]): return
+			if zoom!=1.0: continue
+			if not _ux_check(areas.size()-badges.size()==s.world.size(),"all sites reachable"): return
+			var scale = get_viewport().get_final_transform().get_scale().x
+			if not _ux_check((badges[0].rect.size.y-1)*scale+0.01>=14*ui_scale,"minimum level size"): return
+			var crowded = areas.filter(func(b): return b.id.begins_with("site:") and b.data!=selected_site and _ux_button("siteLevel:"+b.data).is_empty())
+			if not _ux_check(not crowded.is_empty(),"expected crowded map fixture"): return
+			await _ux_at(crowded[0].id,crowded[0].rect.get_center())
+			if not _ux_check(hover==crowded[0].id and selected_site==crowded[0].data,"crowded map hover and click"): return
+			await _ux_shot("map-crowded-"+str(roundi(ui_scale*100)))
+			var badge = badges[0]
+			await _ux_at(badge.id,badge.rect.position+Vector2(2,2))
+			if not _ux_check(hover==badge.id and selected_site==badge.data,"click map label edge"): return
+	get_window().size = original[0]
+	ui_scale = original[1]
+	selected_site = original[2]
+	map_zoom = original[3]
+	map_center = original[4]
+	await _ux_frame()
+
 func _ux_filters():
 	qa_route="checks"
 	await _ux_click("clearReportFilter")
@@ -364,11 +411,8 @@ func _ux_filters():
 	if not _ux_check(_filtered_reports().is_empty() and not _ux_button("reportsNext").enabled,"empty filter"): return
 	await _ux_click("goBack")
 	if not _ux_check(screen=="world","return to world"): return
-	var markers=buttons.filter(func(b):return b.id.begins_with("site:"))
-	if not _ux_check(markers.size()==s.world.size(),"all sites reachable"): return
-	for i in range(markers.size()):
-		for j in range(i+1,markers.size()):
-			if not _ux_check(not markers[i].rect.intersects(markers[j].rect),"overlap %s / %s"%[markers[i].id,markers[j].id]): return
+	await _ux_world_levels()
+	if not qa_ok: return
 	await _ux_click("expeditionHistory")
 	if not _ux_check(_filtered_reports().size()==1 and report_result=="all","stale result filter"): return
 	var battle_id=_filtered_reports()[0].battleId
