@@ -2,10 +2,11 @@
 import argparse
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import shutil
 import sys
-from tempfile import TemporaryDirectory
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 from urllib.request import urlopen
 from zipfile import ZipFile, ZipInfo
 
@@ -54,6 +55,28 @@ def pack():
     print(target, len(files), "files", lock["sha256"])
 
 
+def install_missing(archive, name, target, checksum):
+    """Commit only a complete file. Never replace another build's output or local art."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with archive.open(name) as src:
+        temp = NamedTemporaryFile(dir=target.parent, suffix=".tmp", delete=False)
+        path = Path(temp.name)
+        try:
+            with temp:
+                shutil.copyfileobj(src, temp)
+            try:
+                if os.name == "nt":
+                    # On Windows rename refuses existing targets, including on exFAT.
+                    os.rename(path, target)
+                else:
+                    os.link(path, target)
+            except FileExistsError:
+                if target.resolve() != target or digest(target) != checksum:
+                    raise ValueError(f"Source media changed during restore: {name}") from None
+        finally:
+            path.unlink(missing_ok=True)
+
+
 def restore(root, lock, archive_path=None, check=False):
     expected = lock["files"]
     if set(sources(root)) != set(expected):
@@ -93,16 +116,7 @@ def restore(root, lock, archive_path=None, check=False):
                 if sha256(archive.read(name)).hexdigest() != expected[name]:
                     raise ValueError(f"Wrong SHA-256: {name}")
             for name in missing:
-                target = root / name
-                target.parent.mkdir(parents=True, exist_ok=True)
-                with archive.open(name) as src, target.open("xb") as out:
-                    try:
-                        shutil.copyfileobj(src, out)
-                        out.flush()
-                    except BaseException:
-                        out.close()
-                        target.unlink()
-                        raise
+                install_missing(archive, name, root / name, expected[name])
         print(f"Restored {len(missing)} verified media files.")
 
 

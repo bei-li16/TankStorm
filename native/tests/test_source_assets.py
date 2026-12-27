@@ -2,6 +2,7 @@
 from contextlib import redirect_stderr
 from hashlib import sha256
 import io
+import multiprocessing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -9,6 +10,17 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 from native import source_assets
+
+
+def concurrent_restore(root, lock, archive, barrier):
+    install = source_assets.install_missing
+
+    def synced(*args):
+        barrier.wait(timeout=60)
+        install(*args)
+
+    with patch.object(source_assets, "install_missing", synced):
+        source_assets.restore(root, lock, archive)
 
 
 class SourceAssetsTest(unittest.TestCase):
@@ -57,6 +69,35 @@ class SourceAssetsTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "base.png"):
             source_assets.restore(self.root, self.lock, self.archive)
         self.assertFalse(any((self.root / name).exists() for name in self.files))
+
+    def test_parallel_restore_publishes_once(self):
+        ctx = multiprocessing.get_context("spawn")
+        barrier = ctx.Barrier(2)
+        workers = [ctx.Process(target=concurrent_restore,
+                               args=(self.root, self.lock, self.archive, barrier)) for _ in range(2)]
+        for worker in workers:
+            worker.start()
+        for worker in workers:
+            worker.join(90)
+            self.assertEqual(worker.exitcode, 0)
+        source_assets.restore(self.root, self.lock, check=True)
+        self.assertFalse(list(self.root.rglob("*.tmp")))
+
+    def test_concurrent_art_edit_is_preserved(self):
+        name = "native/assets/atlas.png"
+        target = self.root / name
+        target.write_bytes(b"edited")
+        with ZipFile(self.archive) as archive, self.assertRaisesRegex(ValueError, "changed"):
+            source_assets.install_missing(archive, name, target, self.lock["files"][name])
+        self.assertEqual(target.read_bytes(), b"edited")
+        self.assertFalse(list(self.root.rglob("*.tmp")))
+
+    def test_interrupted_copy_never_exposes_partial_file(self):
+        with patch.object(source_assets.shutil, "copyfileobj", side_effect=OSError("interrupted")):
+            with self.assertRaisesRegex(OSError, "interrupted"):
+                source_assets.restore(self.root, self.lock, self.archive)
+        self.assertFalse(any((self.root / name).exists() for name in self.files))
+        self.assertFalse(list(self.root.rglob("*.tmp")))
 
     def test_tampered_zip_rejected(self):
         self.archive.write_bytes(b"X" * self.lock["bytes"])
